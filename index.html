@@ -1,0 +1,2718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LENS·3D — 摄影大展空间智能多图切分工作室</title>
+  <meta name="description" content="全 3D 空间质感摄影大展智能多图切分工作台，支持切图前纪实模式/社媒模式预选、原图 3D 分层切框悬浮与 CoverFlow 交互选图生成。" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b0e14;
+      --content: #0f131b;
+      --card: #151b26;
+      --sidebar: #111620;
+      --card-border: rgba(255, 255, 255, 0.10);
+      --border: rgba(255, 255, 255, 0.12);
+      --foreground: #f3f6fb;
+      --muted-foreground: #96a2b4;
+      --placeholder: #6b7688;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #1e2636;
+      --secondary-foreground: #e5ebf5;
+      --accent: #2563eb;
+      --link: #60a5fa;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --chart-1: #f59e0b;
+      --chart-2: #38bdf8;
+      --chart-3: #34d399;
+      --chart-4: #fb7185;
+      --chart-5: #f97316;
+      --chart-6: #2dd4bf;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Ambient 3D Studio Backdrop */
+    .studio-shell {
+      position: relative;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 85% 100%, color-mix(in srgb, var(--chart-2) 10%, transparent), transparent 70%),
+        var(--background);
+    }
+
+    /* Sculpted 3D Glass & Machined Tactile Surfaces */
+    .glass-panel {
+      background: color-mix(in srgb, var(--card) 82%, transparent);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid color-mix(in srgb, var(--foreground) 12%, var(--border));
+      box-shadow:
+        0 20px 50px -20px rgba(0, 0, 0, 0.52),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    .recessed-bay {
+      background: color-mix(in srgb, var(--foreground) 4%, var(--background));
+      border: 1px solid color-mix(in srgb, var(--foreground) 10%, var(--border));
+      box-shadow:
+        inset 0 6px 20px rgba(0, 0, 0, 0.28),
+        0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Tactile 3D Push Buttons */
+    .btn-3d {
+      position: relative;
+      background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--primary) 100%, #ffffff 14%),
+        var(--primary) 55%,
+        color-mix(in srgb, var(--primary) 86%, #000000 22%)
+      );
+      color: var(--primary-foreground);
+      border: 1px solid color-mix(in srgb, var(--primary) 70%, #ffffff 25%);
+      box-shadow:
+        0 6px 0 color-mix(in srgb, var(--primary) 62%, #000000 42%),
+        0 14px 28px -8px color-mix(in srgb, var(--primary) 60%, rgba(0, 0, 0, 0.6)),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease, opacity 0.15s ease;
+    }
+    .btn-3d:hover:not(:disabled) {
+      transform: translateY(-1.5px);
+      box-shadow:
+        0 7.5px 0 color-mix(in srgb, var(--primary) 62%, #000000 42%),
+        0 18px 34px -8px color-mix(in srgb, var(--primary) 70%, rgba(0, 0, 0, 0.65)),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow:
+        0 2px 0 color-mix(in srgb, var(--primary) 62%, #000000 42%),
+        0 6px 14px -4px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .btn-3d:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .btn-tactile {
+      background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--card) 95%, #ffffff 8%),
+        color-mix(in srgb, var(--card) 92%, #000000 10%)
+      );
+      color: var(--foreground);
+      border: 1px solid color-mix(in srgb, var(--foreground) 14%, var(--border));
+      box-shadow:
+        0 3px 0 rgba(0, 0, 0, 0.25),
+        0 8px 18px -8px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.12s ease;
+    }
+    .btn-tactile:hover:not(:disabled) {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+    .btn-tactile:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+    }
+    .btn-tactile[data-active="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: color-mix(in srgb, var(--primary) 80%, #ffffff 20%);
+      box-shadow:
+        0 3px 0 color-mix(in srgb, var(--primary) 65%, #000000 40%),
+        0 10px 20px -6px color-mix(in srgb, var(--primary) 50%, transparent),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    /* Spatial Step Dock */
+    .step-pill {
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .step-pill[data-active="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--primary) 65%, transparent), inset 0 1px 0 rgba(255,255,255,0.3);
+    }
+
+    /* Stage Transition Animations */
+    .spatial-view {
+      animation: spatialEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes spatialEnter {
+      0% { opacity: 0; transform: perspective(1200px) translateY(16px) translateZ(-40px) rotateX(4deg); }
+      100% { opacity: 1; transform: perspective(1200px) translateY(0) translateZ(0) rotateX(0deg); }
+    }
+
+    /* 3D Perspective Containers & Sculpted Tilt Cards */
+    .perspective-scene {
+      perspective: 1300px;
+      perspective-origin: 50% 45%;
+    }
+    .sculpt-card {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease, border-color 0.2s ease;
+      will-change: transform;
+    }
+    .sculpt-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(
+        circle 280px at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.20),
+        transparent 68%
+      );
+      transition: opacity 0.22s ease;
+      z-index: 2;
+    }
+    .sculpt-card:hover::before { opacity: 1; }
+    .sculpt-card[data-active="true"] {
+      border-color: var(--primary);
+      box-shadow:
+        0 26px 56px -18px color-mix(in srgb, var(--primary) 42%, rgba(0, 0, 0, 0.65)),
+        0 0 0 1px color-mix(in srgb, var(--primary) 55%, transparent),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+
+    /* Sculptural Mode Optical Emblem */
+    .lens-ring {
+      width: 54px;
+      height: 54px;
+      border-radius: 999px;
+      position: relative;
+      background: radial-gradient(circle at 32% 30%, rgba(255,255,255,0.28), rgba(0,0,0,0.45) 68%, rgba(0,0,0,0.75));
+      border: 2px solid color-mix(in srgb, var(--foreground) 22%, var(--border));
+      box-shadow:
+        0 10px 20px -6px rgba(0,0,0,0.55),
+        inset 0 2px 6px rgba(255,255,255,0.25),
+        inset 0 -4px 8px rgba(0,0,0,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateZ(26px);
+    }
+    .lens-ring::after {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-radius: 999px;
+      border: 1px dashed rgba(255,255,255,0.35);
+    }
+
+    /* 3D Spatial Viewfinder Chamber */
+    .chamber-3d {
+      perspective: 1500px;
+      perspective-origin: 50% 48%;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      background:
+        radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 64%),
+        radial-gradient(ellipse 90% 35% at 50% 100%, rgba(0, 0, 0, 0.42), transparent 72%),
+        color-mix(in srgb, var(--foreground) 4%, var(--background));
+    }
+    /* Subtle 3D Studio Floor Reflection Plane */
+    .chamber-floor {
+      position: absolute;
+      left: 50%;
+      bottom: -26px;
+      width: 78%;
+      height: 76px;
+      transform: translateX(-50%) rotateX(78deg);
+      background: radial-gradient(ellipse at center, color-mix(in srgb, var(--primary) 26%, rgba(0,0,0,0.55)), transparent 72%);
+      filter: blur(12px);
+      pointer-events: none;
+    }
+
+    .rig-3d {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .rig-3d.dragging { transition: none; }
+
+    /* Physical 3D Slab Thickness for Original Photograph */
+    .photo-slab {
+      position: relative;
+      transform-style: preserve-3d;
+      border-radius: 10px;
+      box-shadow:
+        0 34px 70px -18px rgba(0, 0, 0, 0.68),
+        0 0 0 1px rgba(255, 255, 255, 0.18);
+    }
+    .photo-slab::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.22), transparent 36%, rgba(0,0,0,0.22));
+      transform: translateZ(-8px);
+      border: 1px solid rgba(255,255,255,0.12);
+      pointer-events: none;
+    }
+    .slab-sheen {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      pointer-events: none;
+      background: radial-gradient(
+        circle 380px at var(--sx, 50%) var(--sy, 50%),
+        rgba(255, 255, 255, 0.16),
+        transparent 66%
+      );
+      transform: translateZ(3px);
+    }
+
+    /* 3D Extruded Floating Crop Slice Plates */
+    .slice-stage {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      pointer-events: none;
+    }
+    .slice-plate {
+      position: absolute;
+      pointer-events: auto;
+      transform-style: preserve-3d;
+      cursor: pointer;
+      border-radius: 3px;
+      transition:
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.25s ease,
+        box-shadow 0.32s ease;
+      will-change: transform;
+    }
+    .slice-plate .slice-border {
+      position: absolute;
+      inset: 0;
+      border-radius: 3px;
+      border: 1.5px dashed;
+      transition: border-color 0.2s ease;
+    }
+    .slice-plate[data-selected="true"] .slice-border {
+      border-style: solid;
+      border-width: 2px;
+    }
+    .slice-plate[data-active="true"] .slice-border {
+      border-style: solid;
+      border-width: 2px;
+      border-color: #ffffff !important;
+    }
+    .slice-plate .slice-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 3px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.26s ease;
+    }
+    .slice-plate[data-elevated="true"] .slice-img { opacity: 1; }
+    .slice-plate[data-elevated="true"] {
+      box-shadow:
+        0 28px 50px -10px rgba(0, 0, 0, 0.78),
+        0 0 0 1px rgba(255, 255, 255, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .slice-plate .slice-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+      transform: translateZ(14px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+    .slice-plate .corner {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      pointer-events: none;
+    }
+    .corner-tl { top: -1px; left: -1px; border-top: 2.5px solid; border-left: 2.5px solid; }
+    .corner-tr { top: -1px; right: -1px; border-top: 2.5px solid; border-right: 2.5px solid; }
+    .corner-bl { bottom: -1px; left: -1px; border-bottom: 2.5px solid; border-left: 2.5px solid; }
+    .corner-br { bottom: -1px; right: -1px; border-bottom: 2.5px solid; border-right: 2.5px solid; }
+
+    .guide-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+    .slice-plate[data-active="true"] .guide-svg { opacity: 1; }
+
+    /* Optical Laser Scan & Shutter Flash */
+    @keyframes laserSweep {
+      0% { transform: translateY(-100%) translateZ(34px); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(900%) translateZ(34px); opacity: 0; }
+    }
+    .laser-beam {
+      position: absolute;
+      left: 0; right: 0; height: 14%;
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        transparent,
+        color-mix(in srgb, var(--primary) 45%, transparent),
+        rgba(255, 255, 255, 0.85),
+        transparent
+      );
+      opacity: 0;
+    }
+    .laser-beam.active { animation: laserSweep 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes shutterFlash {
+      0% { opacity: 0.75; }
+      100% { opacity: 0; }
+    }
+    .shutter-flash {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 60;
+    }
+    .shutter-flash.fire { animation: shutterFlash 0.35s ease-out forwards; }
+
+    /* 3D CoverFlow Filmstrip Dock */
+    .coverflow-viewport {
+      perspective: 1150px;
+      position: relative;
+      height: 224px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .coverflow-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+    }
+    .cf-item {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 196px;
+      margin-left: -98px;
+      margin-top: -94px;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition:
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.32s ease,
+        box-shadow 0.32s ease,
+        border-color 0.2s ease;
+      will-change: transform;
+    }
+    .cf-item[data-center="true"] {
+      border-color: var(--primary);
+      box-shadow:
+        0 26px 46px -14px rgba(0, 0, 0, 0.68),
+        0 0 0 1.5px var(--primary),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    /* 3D Gallery Print Wall */
+    .gallery-print-frame {
+      transform-style: preserve-3d;
+      box-shadow:
+        0 24px 48px -16px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    /* 3D Modal Print Inspector */
+    .modal-3d-stage { perspective: 1300px; }
+    .modal-3d-slab {
+      transform-style: preserve-3d;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 36px 76px -18px rgba(0, 0, 0, 0.75);
+    }
+
+    /* 3D Person / Animal Protection Guard Box */
+    .entity-guard-box {
+      position: absolute;
+      pointer-events: none;
+      border: 1.5px dashed var(--success);
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--success) 10%, transparent);
+      transform: translateZ(24px);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+      z-index: 42;
+    }
+    .entity-guard-tag {
+      position: absolute;
+      bottom: -20px;
+      left: 0;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      background: color-mix(in srgb, var(--success) 88%, #000000);
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div id="shutter-flash" class="shutter-flash"></div>
+
+  <div class="studio-shell">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 space-y-4">
+
+      <!-- Floating Spatial Top Dock -->
+      <header class="glass-panel rounded-2xl px-3.5 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center font-mono text-xs font-bold shrink-0"
+               style="background: linear-gradient(145deg, var(--primary), color-mix(in srgb, var(--primary) 60%, #000)); color: var(--primary-foreground); box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--primary) 70%, transparent), inset 0 1px 0 rgba(255,255,255,0.35);">
+            3D
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-semibold tracking-tight truncate">LENS·3D 摄影大展空间切图台</h1>
+            <p id="header-subtitle" class="text-xs text-[var(--muted-foreground)] truncate">
+              2026 WPP 荷赛 · LOBA 徕卡奖 · SWPA 索尼摄影奖构图算法
+            </p>
+          </div>
+        </div>
+
+        <!-- 3-Stage Spatial Flow Switcher -->
+        <nav aria-label="3D 流程导航" class="recessed-bay rounded-xl p-1 flex items-center gap-1 text-xs">
+          <button id="nav-step-1" type="button" data-step="1" data-active="true" class="step-pill px-3 py-1.5 rounded-lg font-medium cursor-pointer flex items-center gap-1.5">
+            <span class="font-mono opacity-75">01</span><span>模式与原图</span>
+          </button>
+          <button id="nav-step-2" type="button" data-step="2" data-active="false" class="step-pill px-3 py-1.5 rounded-lg font-medium cursor-pointer flex items-center gap-1.5">
+            <span class="font-mono opacity-75">02</span><span>3D 切图台</span>
+          </button>
+          <button id="nav-step-3" type="button" data-step="3" data-active="false" class="step-pill px-3 py-1.5 rounded-lg font-medium cursor-pointer flex items-center gap-1.5">
+            <span class="font-mono opacity-75">03</span><span>3D 展墙</span>
+            <span id="nav-gen-count" class="hidden font-mono px-1.5 py-0.2 rounded-full text-xs" style="background: rgba(255,255,255,0.2);">0</span>
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <span id="active-mode-chip" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono"
+                style="border-color: var(--border); background: var(--background);">
+            纪实 · WPP/LOBA
+          </span>
+          <button id="btn-upload-global" type="button" class="btn-tactile px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            换图
+          </button>
+          <input id="file-input" type="file" accept="image/*" class="hidden" />
+        </div>
+      </header>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 1: 3D PRE-CROP MODE PEDESTAL & FILM LOADER                       -->
+      <!-- ===================================================================== -->
+      <section id="view-1" class="spatial-view space-y-5">
+        <div class="text-center max-w-2xl mx-auto pt-2 space-y-1.5">
+          <div class="text-xs font-mono tracking-widest uppercase text-[var(--muted-foreground)]">STAGE 01 · PRE-CROP CALIBRATION</div>
+          <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">切图前预选你的摄影大展构图引擎</h2>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            先选择纪实或社媒构图模式，再载入原图；系统将一次性在原图上构建多组 3D 空间切图坐标供你自由点选生成
+          </p>
+        </div>
+
+        <!-- Dual 3D Sculpted Optical Mode Pedestals -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 perspective-scene max-w-5xl mx-auto">
+          <!-- Documentary 3D Module -->
+          <button id="pedestal-documentary" type="button" data-mode="documentary" data-active="true"
+            class="sculpt-card glass-panel text-left rounded-2xl p-5 sm:p-6 cursor-pointer flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3" style="transform: translateZ(22px);">
+              <div class="flex items-center gap-3.5">
+                <div class="lens-ring">
+                  <span class="font-mono text-xs font-bold text-white">35mm</span>
+                </div>
+                <div>
+                  <div class="text-xs font-mono text-[var(--muted-foreground)]">WPP 2026 · LOBA 徕卡奖</div>
+                  <h3 class="text-lg font-semibold tracking-tight mt-0.5">纪实模式 · Documentary</h3>
+                </div>
+              </div>
+              <span class="pedestal-check w-7 h-7 rounded-full border flex items-center justify-center text-xs font-bold shrink-0"
+                    style="background: var(--primary); color: var(--primary-foreground); border-color: var(--primary);">✓</span>
+            </div>
+
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed" style="transform: translateZ(14px);">
+              模拟 2026 荷赛与徕卡奥斯卡·巴纳克奖评委视觉语法：优先捕捉决定性瞬间、环境与主体的叙事张力、框中框明暗深景以及克制的高级留白。
+            </p>
+
+            <div class="flex flex-wrap gap-1.5 text-xs font-mono" style="transform: translateZ(18px);">
+              <span class="px-2 py-1 rounded-md recessed-bay">3:2 荷赛三分</span>
+              <span class="px-2 py-1 rounded-md recessed-bay">2.35:1 电影叙事</span>
+              <span class="px-2 py-1 rounded-md recessed-bay">4:3 框中框深景</span>
+              <span class="px-2 py-1 rounded-md recessed-bay">2:3 竖幅人文</span>
+              <span class="px-2 py-1 rounded-md recessed-bay">1:1 禄来方幅</span>
+            </div>
+          </button>
+
+          <!-- Social Media 3D Module -->
+          <button id="pedestal-social" type="button" data-mode="social" data-active="false"
+            class="sculpt-card glass-panel text-left rounded-2xl p-5 sm:p-6 cursor-pointer flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3" style="transform: translateZ(22px);">
+              <div class="flex items-center gap-3.5">
+                <div class="lens-ring">
+                  <span class="font-mono text-xs font-bold text-white">9:16</span>
+                </div>
+                <div>
+                  <div class="text-xs font-mono text-[var(--muted-foreground)]">SWPA 2026 · 爆款传播首图</div>
+                  <h3 class="text-lg font-semibold tracking-tight mt-0.5">社媒模式 · Social Editorial</h3>
+                </div>
+              </div>
+              <span class="pedestal-check w-7 h-7 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 text-transparent"
+                    style="border-color: var(--border);">✓</span>
+            </div>
+
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed" style="transform: translateZ(14px);">
+              融合 2026 索尼世界摄影奖视觉冲击力与小红书 / Instagram / 短视频信息流规范：强化色彩对比、高饱和焦点吸附、细节切片与 UI 避让安全区。
+            </p>
+
+            <div class="flex flex-wrap gap-1.5 text-xs font-mono" style="transform: translateZ(18px);">
+              <span class="px-2 py-1 rounded-md recessed-bay">3:4 小红书首图</span>
+              <span class="px-2 py-1 rounded-md recessed-bay">4:5 IG 杂志封</span>
+              <span class="px-2 py-1 rounded-md recessed-bay">9:16 竖屏沉浸</span>
+              <span class="px-2 py-1 rounded-md recessed-bay">1:1 SWPA 几何</span>
+              <span class="px-2 py-1 rounded-md recessed-bay">16:9 吸睛头图</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- 3D Film Loader Bay + Physical Shutter Launch -->
+        <div class="glass-panel rounded-2xl p-4 sm:p-5 max-w-5xl mx-auto space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="font-mono px-2 py-0.5 rounded recessed-bay text-[var(--muted-foreground)]">FILM BAY</span>
+              <span class="font-medium">选择样片或拖入你的高清原图</span>
+              <span id="stage1-loaded-name" class="font-mono text-[var(--muted-foreground)]">当前：黄昏街角样片</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <label class="flex items-center gap-1.5 cursor-pointer text-[var(--foreground)] font-medium">
+                <input id="opt-protect-subjects" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>人物/动物防半切保护</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[var(--muted-foreground)]">单次切图数量</span>
+                <select id="crop-count-select" class="rounded-lg border px-2.5 py-1 text-xs bg-[var(--background)] text-[var(--foreground)]" style="border-color: var(--border);">
+                  <option value="6">6 张精选</option>
+                  <option value="9" selected>9 张标准</option>
+                  <option value="12">12 张全景</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3D Sample Slides + Drop Portal -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 perspective-scene">
+            <button type="button" data-sample="street" class="sample-slide sculpt-card glass-panel rounded-xl p-2 text-left cursor-pointer space-y-1.5" data-active="true">
+              <div class="aspect-[3/2] rounded-lg overflow-hidden bg-black/20">
+                <img id="thumb-sample-street" alt="黄昏街角" class="w-full h-full object-cover" />
+              </div>
+              <div class="flex items-center justify-between text-xs px-0.5">
+                <span class="font-medium truncate">黄昏街角</span>
+                <span class="font-mono text-[var(--muted-foreground)]">人文</span>
+              </div>
+            </button>
+
+            <button type="button" data-sample="arch" class="sample-slide sculpt-card glass-panel rounded-xl p-2 text-left cursor-pointer space-y-1.5" data-active="false">
+              <div class="aspect-[3/2] rounded-lg overflow-hidden bg-black/20">
+                <img id="thumb-sample-arch" alt="光影美术馆" class="w-full h-full object-cover" />
+              </div>
+              <div class="flex items-center justify-between text-xs px-0.5">
+                <span class="font-medium truncate">光影美术馆</span>
+                <span class="font-mono text-[var(--muted-foreground)]">几何</span>
+              </div>
+            </button>
+
+            <button type="button" data-sample="mountain" class="sample-slide sculpt-card glass-panel rounded-xl p-2 text-left cursor-pointer space-y-1.5" data-active="false">
+              <div class="aspect-[3/2] rounded-lg overflow-hidden bg-black/20">
+                <img id="thumb-sample-mountain" alt="暮色山谷" class="w-full h-full object-cover" />
+              </div>
+              <div class="flex items-center justify-between text-xs px-0.5">
+                <span class="font-medium truncate">暮色山谷</span>
+                <span class="font-mono text-[var(--muted-foreground)]">广角</span>
+              </div>
+            </button>
+
+            <!-- Custom Upload 3D Portal -->
+            <div id="stage1-drop-portal" class="sculpt-card recessed-bay rounded-xl p-2 flex flex-col items-center justify-center text-center gap-1.5 cursor-pointer border-dashed border-2 min-h-[118px]"
+                 style="border-color: color-mix(in srgb, var(--primary) 48%, var(--border));">
+              <svg class="w-6 h-6 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span class="text-xs font-medium">上传 / 拖入原图</span>
+              <span class="text-xs text-[var(--muted-foreground)]">支持 Ctrl+V 粘贴</span>
+            </div>
+          </div>
+
+          <!-- Big Physical 3D Shutter Launch Button -->
+          <div class="flex flex-wrap items-center justify-center pt-2 pb-1">
+            <button id="btn-launch-3d" type="button" class="btn-3d px-8 py-3 rounded-xl text-sm font-semibold cursor-pointer flex items-center gap-2.5 tracking-wide">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+              <span id="launch-btn-text">启动光学扫描 · 进入 3D 切图台</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 2: FULL-IMMERSION 3D SPATIAL SLICING STAGE + 3D COVERFLOW DOCK   -->
+      <!-- ===================================================================== -->
+      <section id="view-2" class="hidden spatial-view space-y-4">
+        <!-- Spatial Chamber Card -->
+        <div class="glass-panel rounded-2xl overflow-hidden">
+          <!-- Stage Top HUD Bar -->
+          <div class="px-3.5 py-2.5 border-b flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border);">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <!-- Quick Mode Switcher inside Stage 2 -->
+              <div class="recessed-bay rounded-lg p-0.5 flex items-center gap-0.5">
+                <button id="quick-mode-doc" type="button" data-active="true" class="step-pill px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer">纪实模式</button>
+                <button id="quick-mode-soc" type="button" data-active="false" class="step-pill px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer">社媒模式</button>
+              </div>
+              <span id="stage2-img-meta" class="font-mono text-[var(--muted-foreground)] hidden sm:inline"></span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <button id="toggle-protect-subjects" type="button" data-active="true" class="btn-tactile px-2.5 py-1 rounded-lg cursor-pointer text-xs">防半切保护</button>
+              <button id="toggle-entity-boxes" type="button" data-active="true" class="btn-tactile px-2.5 py-1 rounded-lg cursor-pointer text-xs">主体框</button>
+              <button id="toggle-3d-tilt" type="button" data-active="true" class="btn-tactile px-2.5 py-1 rounded-lg cursor-pointer text-xs">3D 跟随</button>
+              <button id="toggle-exploded" type="button" data-active="false" class="btn-tactile px-2.5 py-1 rounded-lg cursor-pointer text-xs">3D 空间炸裂</button>
+              <button id="toggle-all-boxes" type="button" data-active="true" class="btn-tactile px-2.5 py-1 rounded-lg cursor-pointer text-xs">全部切框</button>
+              <button id="toggle-guides" type="button" data-active="true" class="btn-tactile px-2.5 py-1 rounded-lg cursor-pointer text-xs">构图线</button>
+              <button id="toggle-heatmap" type="button" data-active="false" class="btn-tactile px-2.5 py-1 rounded-lg cursor-pointer text-xs">热力图</button>
+              <button id="btn-rescan" type="button" class="btn-tactile px-2.5 py-1 rounded-lg cursor-pointer text-xs font-medium">重扫</button>
+            </div>
+          </div>
+
+          <!-- 3D Optical Chamber -->
+          <div id="chamber-drop-zone" class="chamber-3d w-full min-h-[370px] sm:min-h-[470px] flex items-center justify-center p-6 sm:p-10">
+            <div class="chamber-floor"></div>
+
+            <!-- Live 3D Telemetry HUD -->
+            <div class="absolute top-3 left-3.5 z-20 pointer-events-none flex items-center gap-2 text-xs font-mono text-[var(--muted-foreground)]">
+              <span id="hud-angles" class="glass-panel px-2.5 py-1 rounded-lg">PITCH 0.0° · YAW 0.0°</span>
+              <span id="hud-mode-tip" class="hidden md:inline glass-panel px-2.5 py-1 rounded-lg">悬停切框触发 Z 轴立体浮起 · 点击勾选</span>
+            </div>
+
+            <button id="btn-reset-cam" type="button" class="hidden absolute top-3 right-3.5 z-20 btn-tactile px-2.5 py-1 rounded-lg text-xs cursor-pointer">
+              重置 3D 视角
+            </button>
+
+            <!-- 3D Rig -->
+            <div id="rig-3d" class="rig-3d">
+              <div id="photo-slab" class="photo-slab">
+                <canvas id="base-canvas" class="block rounded-[10px]"></canvas>
+                <div id="slab-sheen" class="slab-sheen"></div>
+                <div id="laser-beam" class="laser-beam"></div>
+                <div id="slice-stage" class="slice-stage"></div>
+              </div>
+            </div>
+
+            <!-- Drag Overlay -->
+            <div id="stage2-drag-overlay" class="hidden absolute inset-3 z-30 rounded-2xl border-2 border-dashed flex items-center justify-center text-sm font-semibold pointer-events-none"
+                 style="border-color: var(--primary); background: color-mix(in srgb, var(--background) 88%, transparent);">
+              松开鼠标 · 立即载入并重算 3D 切图位置
+            </div>
+          </div>
+
+          <!-- Active Slice Glass Telemetry Bar -->
+          <div class="px-4 py-3 border-t flex flex-wrap items-center justify-between gap-3" style="border-color: var(--border); background: color-mix(in srgb, var(--foreground) 2%, var(--card));">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <span id="insp-code" class="font-mono text-xs font-bold px-2 py-1 rounded-md text-white shrink-0" style="background: var(--primary);">#01</span>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="insp-name" class="text-sm font-semibold truncate">荷赛三分叙事</span>
+                  <span id="insp-exhibition" class="text-xs font-mono px-1.5 py-0.5 rounded recessed-bay text-[var(--muted-foreground)]">2026 World Press Photo</span>
+                  <span id="insp-guard-badge" class="text-xs font-mono px-1.5 py-0.5 rounded" style="background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success);">✓ 人物/动物完整</span>
+                  <span id="insp-score" class="text-xs font-mono font-bold text-[var(--primary)]">95 分</span>
+                </div>
+                <p id="insp-desc" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">
+                  将视觉焦点落位于经典三分交点，对侧保留环境交代。
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <span id="insp-dims" class="text-xs font-mono text-[var(--muted-foreground)] hidden sm:inline">3:2 · 1200×800</span>
+              <button id="btn-toggle-active-select" type="button" class="btn-tactile px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
+                勾选此切图
+              </button>
+              <button id="btn-gen-active-now" type="button" class="btn-3d px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">
+                立即生成此图
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3D CoverFlow Candidate Filmstrip Dock -->
+        <div class="glass-panel rounded-2xl p-3.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="font-mono px-2 py-0.5 rounded recessed-bay text-[var(--muted-foreground)]">3D COVERFLOW</span>
+              <span class="font-medium">候选切图立体轮播</span>
+              <span id="cf-count-badge" class="font-mono text-[var(--muted-foreground)]">9 张</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <button id="cf-prev" type="button" class="btn-tactile px-2.5 py-1 rounded-lg cursor-pointer font-mono">◀</button>
+              <button id="cf-next" type="button" class="btn-tactile px-2.5 py-1 rounded-lg cursor-pointer font-mono">▶</button>
+              <span class="text-[var(--border)]">|</span>
+              <button id="btn-select-all" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">全选</button>
+              <button id="btn-clear-select" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">清空</button>
+              <span class="text-[var(--border)]">|</span>
+              <label class="flex items-center gap-1.5 cursor-pointer text-[var(--muted-foreground)]">
+                <input id="opt-gallery-border" type="checkbox" class="accent-[var(--primary)]" />
+                <span>展墙白边</span>
+              </label>
+              <select id="opt-format" class="rounded-lg border px-2 py-1 text-xs bg-[var(--background)] text-[var(--foreground)]" style="border-color: var(--border);">
+                <option value="image/jpeg">JPG</option>
+                <option value="image/png">PNG</option>
+              </select>
+              <button id="btn-generate-batch" type="button" disabled class="btn-3d px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">
+                生成已选 (<span id="selected-count">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <div id="coverflow-viewport" class="coverflow-viewport recessed-bay rounded-xl">
+            <div id="coverflow-track" class="coverflow-track">
+              <!-- Populated dynamically with 3D CoverFlow cards -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 3: 3D EXHIBITION WALL GALLERY (GENERATED PRINTS)                 -->
+      <!-- ===================================================================== -->
+      <section id="view-3" class="hidden spatial-view space-y-4">
+        <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b" style="border-color: var(--border);">
+            <div>
+              <div class="text-xs font-mono text-[var(--muted-foreground)]">STAGE 03 · 3D EXHIBITION WALL</div>
+              <h2 class="text-lg font-semibold tracking-tight">已生成的高清大展切图 (<span id="gallery-count">0</span>)</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-back-to-stage" type="button" class="btn-tactile px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
+                ← 返回 3D 切图台继续选图
+              </button>
+              <button id="btn-download-all" type="button" class="btn-3d px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">
+                逐张全部下载
+              </button>
+              <button id="btn-clear-gallery" type="button" class="btn-tactile px-3 py-1.5 rounded-lg text-xs cursor-pointer">
+                清空展墙
+              </button>
+            </div>
+          </div>
+
+          <div id="gallery-empty" class="py-16 text-center space-y-3">
+            <p class="text-sm text-[var(--muted-foreground)]">展墙还没有成片，请在 3D 切图台选择任意切框并点击「生成」。</p>
+            <button id="btn-empty-goto-stage2" type="button" class="btn-3d px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">前往 3D 切图台</button>
+          </div>
+
+          <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 perspective-scene">
+            <!-- Populated with 3D mounted exhibition prints -->
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- 3D Interactive Print Lightbox Modal -->
+  <div id="preview-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5" style="background: rgba(0,0,0,0.82); backdrop-filter: blur(12px);">
+    <div class="glass-panel rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-hidden flex flex-col">
+      <div class="px-4 py-3 border-b flex items-center justify-between gap-2" style="border-color: var(--border);">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="modal-badge" class="font-mono text-xs px-2 py-0.5 rounded-md font-bold text-white" style="background: var(--primary);">#01</span>
+          <h3 id="modal-title" class="text-sm font-semibold truncate">3D 立体成片检视</h3>
+          <span id="modal-counter" class="text-xs font-mono px-2 py-0.5 rounded recessed-bay text-[var(--muted-foreground)] shrink-0">1 / 9</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="hidden sm:inline text-xs font-mono text-[var(--muted-foreground)]">← / → 切换 · ESC 关闭</span>
+          <button id="modal-close" type="button" class="btn-tactile px-3 py-1 rounded-lg text-xs cursor-pointer">关闭</button>
+        </div>
+      </div>
+
+      <div id="modal-3d-stage" class="modal-3d-stage relative p-6 sm:p-10 overflow-y-auto flex-1 flex flex-col items-center justify-center gap-4 recessed-bay">
+        <button id="modal-prev" type="button" aria-label="上一张切图"
+          class="btn-tactile absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full flex items-center justify-center text-sm font-mono cursor-pointer">
+          ◀
+        </button>
+        <button id="modal-next" type="button" aria-label="下一张切图"
+          class="btn-tactile absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full flex items-center justify-center text-sm font-mono cursor-pointer">
+          ▶
+        </button>
+
+        <div id="modal-3d-slab" class="modal-3d-slab rounded-xl overflow-hidden relative">
+          <img id="modal-img" alt="高清切图" class="max-w-full max-h-[56vh] block object-contain" />
+          <div id="modal-sheen" class="slab-sheen"></div>
+        </div>
+        <p id="modal-meta" class="text-xs text-[var(--muted-foreground)] text-center max-w-xl"></p>
+      </div>
+
+      <div class="px-4 py-3 border-t flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border);">
+        <span id="modal-dims" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
+        <div class="flex items-center gap-2">
+          <button id="modal-toggle-select" type="button" class="hidden btn-tactile px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer">
+            + 勾选此切图
+          </button>
+          <a id="modal-download" download="crop.jpg" class="btn-3d px-4 py-2 rounded-xl text-xs font-semibold no-underline">
+            下载高清原图切幅
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. EXHIBITION-INSPIRED COMPOSITION ARCHETYPES
+    // =========================================================================
+    const MODE_CONFIG = {
+      documentary: {
+        name: '纪实模式',
+        short: '纪实 · WPP/LOBA',
+        saliencyWeights: { contrast: 0.40, edge: 0.30, saturation: 0.12, warmth: 0.18 },
+        archetypes: [
+          {
+            id: 'wpp_thirds', name: '荷赛三分叙事', exhibition: '2026 World Press Photo',
+            ratio: 3 / 2, ratioLabel: '3:2', guide: 'thirds', scales: [0.62, 0.76, 0.88],
+            desc: '将视觉焦点落位于经典三分交点，对侧保留环境交代，还原 35mm 纪实决定性瞬间。',
+            scoreFn: (m) => m.thirdsPeak * 0.42 + m.contextBalance * 0.28 + m.chiaroscuro * 0.18 + m.edgeEnergy * 0.12
+          },
+          {
+            id: 'loba_breath', name: '巴纳克留白呼吸', exhibition: '2026 LOBA 徕卡奖',
+            ratio: 3 / 2, ratioLabel: '3:2', guide: 'phi', scales: [0.55, 0.70, 0.84],
+            desc: '高显著主体与大面积低噪留白共存，参考 2026 LOBA 获奖系列“保留复杂与呼吸感”的静谧构图。',
+            scoreFn: (m) => m.negativeSpace * 0.38 + m.phiPeak * 0.34 + m.chiaroscuro * 0.18 + (1 - m.edgeClutter) * 0.10
+          },
+          {
+            id: 'cinema_scope', name: '宽银幕电影叙事', exhibition: '荷赛长篇纪实切幅',
+            ratio: 2.35, ratioLabel: '2.35:1', guide: 'thirds', scales: [0.70, 0.85, 0.96],
+            desc: '超宽横向视野，强化左右空间对话与水平引导线张力，适合环境宏大的纪实切片。',
+            scoreFn: (m) => m.dualBalance * 0.36 + m.thirdsPeak * 0.30 + m.edgeEnergy * 0.20 + m.chiaroscuro * 0.14
+          },
+          {
+            id: 'leica_43', name: '框中框明暗深景', exhibition: 'LOBA / 中画幅纪实',
+            ratio: 4 / 3, ratioLabel: '4:3', guide: 'thirds', scales: [0.50, 0.66, 0.80],
+            desc: '偏好四周暗部自然收拢、中心偏离处光影突出的“框中框”纵深感。',
+            scoreFn: (m) => m.frameInFrame * 0.42 + m.chiaroscuro * 0.28 + m.thirdsPeak * 0.18 + m.warmFocal * 0.12
+          },
+          {
+            id: 'vertical_human', name: '竖幅人文凝视', exhibition: '2026 WPP 单幅人物',
+            ratio: 2 / 3, ratioLabel: '2:3', guide: 'thirds', scales: [0.52, 0.68, 0.84],
+            desc: '经典 35mm 竖幅纪实，保留主体上方空间与纵向引导线，增强人物/建筑的庄重感。',
+            scoreFn: (m) => m.upperThirdPeak * 0.36 + m.warmFocal * 0.24 + m.negativeSpace * 0.22 + m.chiaroscuro * 0.18
+          },
+          {
+            id: 'rolleiflex_sq', name: '禄来方幅凝视', exhibition: '玛格南经典方画幅',
+            ratio: 1, ratioLabel: '1:1', guide: 'diagonal', scales: [0.46, 0.62, 0.78],
+            desc: '1:1 经典方画幅，强调对角线视觉动势与均衡的暗部压角，克制而有雕塑感。',
+            scoreFn: (m) => m.diagonalTension * 0.35 + m.frameInFrame * 0.25 + m.centerFocal * 0.22 + m.chiaroscuro * 0.18
+          },
+          {
+            id: 'detail_story', name: '纪实局部暗喻', exhibition: '2026 WPP 组图细节',
+            ratio: 3 / 2, ratioLabel: '3:2', guide: 'phi', scales: [0.36, 0.46],
+            desc: '从原图抽取高张力局部切面，以小见大，适合作为纪实组图的节奏过渡帧。',
+            scoreFn: (m) => m.saliencyDensity * 0.40 + m.chiaroscuro * 0.28 + m.edgeEnergy * 0.20 + m.phiPeak * 0.12
+          }
+        ]
+      },
+      social: {
+        name: '社媒模式',
+        short: '社媒 · SWPA/传播',
+        saliencyWeights: { contrast: 0.28, edge: 0.20, saturation: 0.30, warmth: 0.22 },
+        archetypes: [
+          {
+            id: 'xhs_hero', name: '小红书黄金首图', exhibition: '社媒高点击 3:4 范式',
+            ratio: 3 / 4, ratioLabel: '3:4', guide: 'social_34', scales: [0.56, 0.72, 0.86],
+            desc: '锁定 3:4 黄金竖屏比例，主体居中偏上吸睛，顶部自然留出标题/标签呼吸区。',
+            scoreFn: (m) => m.centerFocal * 0.34 + m.colorPop * 0.30 + m.topClean * 0.20 + m.saliencyDensity * 0.16
+          },
+          {
+            id: 'ig_editorial', name: 'IG 杂志封面切幅', exhibition: '2026 SWPA 时尚/肖像',
+            ratio: 4 / 5, ratioLabel: '4:5', guide: 'thirds', scales: [0.54, 0.70, 0.85],
+            desc: '4:5 满屏视觉占位，强化色彩对比与焦点集中度，实现信息流“一秒停顿”效果。',
+            scoreFn: (m) => m.saliencyDensity * 0.34 + m.colorPop * 0.28 + m.thirdsPeak * 0.22 + m.warmFocal * 0.16
+          },
+          {
+            id: 'reels_916', name: '竖屏沉浸封面', exhibition: 'Reels / 抖音 / 壁纸',
+            ratio: 9 / 16, ratioLabel: '9:16', guide: 'social_916', scales: [0.64, 0.80, 0.94],
+            desc: '自动将视觉核心锚定在 9:16 中部安全区，避开顶部状态栏与底部文案遮挡。',
+            scoreFn: (m) => m.safeZoneCenter * 0.44 + m.colorPop * 0.24 + m.topClean * 0.18 + m.saliencyDensity * 0.14
+          },
+          {
+            id: 'swpa_geo', name: 'SWPA 几何视觉冲击', exhibition: '2026 Sony World Photo',
+            ratio: 1, ratioLabel: '1:1', guide: 'diagonal', scales: [0.46, 0.62, 0.78],
+            desc: '借鉴索尼世界摄影奖艺术类作品：提炼几何秩序、强烈色块对撞与中心张力。',
+            scoreFn: (m) => m.colorPop * 0.32 + m.diagonalTension * 0.28 + m.centerFocal * 0.24 + m.edgeEnergy * 0.16
+          },
+          {
+            id: 'mood_detail', name: '高氛围局部切片', exhibition: '九宫格/组图氛围配图',
+            ratio: 3 / 4, ratioLabel: '3:4', guide: 'phi', scales: [0.34, 0.44],
+            desc: '聚焦原图色彩最浓郁、质感最细腻的局部，轻松拼出高审美社媒九宫格。',
+            scoreFn: (m) => m.saliencyDensity * 0.38 + m.colorPop * 0.32 + m.warmFocal * 0.20 + m.phiPeak * 0.10
+          },
+          {
+            id: 'cover_169', name: '吸睛横版头图', exhibition: '公众号 / B站 / 封面',
+            ratio: 16 / 9, ratioLabel: '16:9', guide: 'thirds', scales: [0.66, 0.82, 0.94],
+            desc: '主体锚定一侧三分线，另一侧自动寻找干净色块以便叠加封面标题文字。',
+            scoreFn: (m) => m.thirdsPeak * 0.34 + m.negativeSpace * 0.30 + m.colorPop * 0.22 + m.saliencyDensity * 0.14
+          }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. STATE
+    // =========================================================================
+    const state = {
+      step: 1,
+      mode: 'documentary',
+      cropCount: 9,
+      protectSubjects: true,
+      showEntityBoxes: true,
+      enable3DTilt: true,
+      exploded3D: false,
+      showAllBoxes: true,
+      showGuides: true,
+      showHeatmap: false,
+      sourceImage: null,
+      sourceWidth: 0,
+      sourceHeight: 0,
+      sourceLabel: '',
+      sampleCache: {},
+      analysis: null,
+      crops: [],
+      focusedIndex: 0,
+      hoveredId: null,
+      selectedIds: new Set(),
+      generated: [],
+      modalCtx: null, // { type: 'crop' | 'generated', index: number }
+      cam: { rx: 0, ry: 0, baseRx: 0, baseRy: 0, dragging: false, startX: 0, startY: 0 }
+    };
+
+    // =========================================================================
+    // 3. DOM REFERENCES
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      shutterFlash: $('shutter-flash'),
+      nav1: $('nav-step-1'), nav2: $('nav-step-2'), nav3: $('nav-step-3'),
+      navGenCount: $('nav-gen-count'),
+      activeModeChip: $('active-mode-chip'),
+      btnUploadGlobal: $('btn-upload-global'),
+      fileInput: $('file-input'),
+      view1: $('view-1'), view2: $('view-2'), view3: $('view-3'),
+      pedDoc: $('pedestal-documentary'), pedSoc: $('pedestal-social'),
+      optProtectSubjects: $('opt-protect-subjects'),
+      cropCountSelect: $('crop-count-select'),
+      stage1LoadedName: $('stage1-loaded-name'),
+      stage1DropPortal: $('stage1-drop-portal'),
+      btnLaunch3D: $('btn-launch-3d'),
+      launchBtnText: $('launch-btn-text'),
+      quickModeDoc: $('quick-mode-doc'), quickModeSoc: $('quick-mode-soc'),
+      stage2ImgMeta: $('stage2-img-meta'),
+      toggleProtectSubjects: $('toggle-protect-subjects'),
+      toggleEntityBoxes: $('toggle-entity-boxes'),
+      toggle3DTilt: $('toggle-3d-tilt'),
+      toggleExploded: $('toggle-exploded'),
+      toggleAllBoxes: $('toggle-all-boxes'),
+      toggleGuides: $('toggle-guides'),
+      toggleHeatmap: $('toggle-heatmap'),
+      btnRescan: $('btn-rescan'),
+      chamberDropZone: $('chamber-drop-zone'),
+      stage2DragOverlay: $('stage2-drag-overlay'),
+      hudAngles: $('hud-angles'),
+      hudModeTip: $('hud-mode-tip'),
+      btnResetCam: $('btn-reset-cam'),
+      rig3D: $('rig-3d'),
+      photoSlab: $('photo-slab'),
+      baseCanvas: $('base-canvas'),
+      slabSheen: $('slab-sheen'),
+      laserBeam: $('laser-beam'),
+      sliceStage: $('slice-stage'),
+      inspCode: $('insp-code'), inspName: $('insp-name'), inspExhibition: $('insp-exhibition'),
+      inspGuardBadge: $('insp-guard-badge'),
+      inspScore: $('insp-score'), inspDesc: $('insp-desc'), inspDims: $('insp-dims'),
+      btnToggleActiveSelect: $('btn-toggle-active-select'),
+      btnGenActiveNow: $('btn-gen-active-now'),
+      cfCountBadge: $('cf-count-badge'),
+      cfPrev: $('cf-prev'), cfNext: $('cf-next'),
+      btnSelectAll: $('btn-select-all'), btnClearSelect: $('btn-clear-select'),
+      optGalleryBorder: $('opt-gallery-border'), optFormat: $('opt-format'),
+      btnGenerateBatch: $('btn-generate-batch'), selectedCount: $('selected-count'),
+      coverflowViewport: $('coverflow-viewport'), coverflowTrack: $('coverflow-track'),
+      galleryCount: $('gallery-count'), galleryEmpty: $('gallery-empty'), galleryGrid: $('gallery-grid'),
+      btnBackToStage: $('btn-back-to-stage'), btnEmptyGotoStage2: $('btn-empty-goto-stage2'),
+      btnDownloadAll: $('btn-download-all'), btnClearGallery: $('btn-clear-gallery'),
+      modal: $('preview-modal'), modal3DStage: $('modal-3d-stage'), modal3DSlab: $('modal-3d-slab'),
+      modalSheen: $('modal-sheen'), modalBadge: $('modal-badge'), modalTitle: $('modal-title'),
+      modalCounter: $('modal-counter'), modalPrev: $('modal-prev'), modalNext: $('modal-next'),
+      modalToggleSelect: $('modal-toggle-select'),
+      modalImg: $('modal-img'), modalMeta: $('modal-meta'), modalDims: $('modal-dims'),
+      modalDownload: $('modal-download'), modalClose: $('modal-close')
+    };
+
+    // =========================================================================
+    // 4. 3D TILT & SHUTTER FEEDBACK
+    // =========================================================================
+    function attachSculptTilt(el, maxDeg = 8) {
+      el.addEventListener('mousemove', (e) => {
+        const r = el.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width;
+        const py = (e.clientY - r.top) / r.height;
+        const ry = (px - 0.5) * maxDeg * 2;
+        const rx = (0.5 - py) * maxDeg * 2;
+        el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+        el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+        el.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(10px)`;
+      });
+      el.addEventListener('mouseleave', () => {
+        el.style.transform = 'rotateX(0deg) rotateY(0deg) translateZ(0px)';
+      });
+    }
+
+    function fireShutter() {
+      els.shutterFlash.classList.remove('fire');
+      void els.shutterFlash.offsetWidth;
+      els.shutterFlash.classList.add('fire');
+    }
+
+    function triggerLaser() {
+      els.laserBeam.classList.remove('active');
+      void els.laserBeam.offsetWidth;
+      els.laserBeam.classList.add('active');
+    }
+
+    attachSculptTilt(els.pedDoc, 6);
+    attachSculptTilt(els.pedSoc, 6);
+    attachSculptTilt(els.stage1DropPortal, 7);
+    document.querySelectorAll('.sample-slide').forEach((s) => attachSculptTilt(s, 7));
+
+    // =========================================================================
+    // 5. PROCEDURAL HIGH-RES DEMO SCENES
+    // =========================================================================
+    function createSampleScene(type) {
+      if (state.sampleCache[type]) return state.sampleCache[type];
+      const c = document.createElement('canvas');
+      c.width = 1600;
+      c.height = 1066;
+      const ctx = c.getContext('2d');
+
+      if (type === 'street') {
+        const sky = ctx.createLinearGradient(0, 0, 1600, 700);
+        sky.addColorStop(0, '#182438'); sky.addColorStop(0.45, '#4c3a4c');
+        sky.addColorStop(0.78, '#c66a42'); sky.addColorStop(1, '#f4b86a');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, 1600, 1066);
+
+        const sun = ctx.createRadialGradient(1180, 420, 15, 1180, 420, 460);
+        sun.addColorStop(0, 'rgba(255, 244, 210, 0.95)');
+        sun.addColorStop(0.28, 'rgba(246, 165, 82, 0.52)');
+        sun.addColorStop(1, 'rgba(246, 165, 82, 0)');
+        ctx.fillStyle = sun; ctx.fillRect(0, 0, 1600, 1066);
+
+        ctx.fillStyle = '#13161e'; ctx.fillRect(0, 0, 440, 860);
+        for (let row = 0; row < 4; row++) {
+          for (let col = 0; col < 3; col++) {
+            const lit = (row + col) % 2 === 0;
+            ctx.fillStyle = lit ? 'rgba(255, 198, 118, 0.78)' : '#1e2330';
+            ctx.fillRect(55 + col * 115, 95 + row * 155, 68, 98);
+          }
+        }
+        ctx.fillStyle = '#8b2620'; ctx.fillRect(20, 560, 420, 52);
+        const cafeGlow = ctx.createLinearGradient(40, 612, 40, 850);
+        cafeGlow.addColorStop(0, '#ffd48a'); cafeGlow.addColorStop(1, '#c97134');
+        ctx.fillStyle = cafeGlow; ctx.fillRect(42, 612, 376, 220);
+
+        ctx.fillStyle = '#202430';
+        ctx.beginPath(); ctx.moveTo(440, 210); ctx.lineTo(790, 360); ctx.lineTo(790, 740); ctx.lineTo(440, 790); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#1a1e28';
+        ctx.beginPath(); ctx.moveTo(1600, 120); ctx.lineTo(1230, 340); ctx.lineTo(1230, 720); ctx.lineTo(1600, 810); ctx.closePath(); ctx.fill();
+
+        const road = ctx.createLinearGradient(0, 680, 0, 1066);
+        road.addColorStop(0, '#2a2229'); road.addColorStop(0.5, '#1b1a22'); road.addColorStop(1, '#0f1016');
+        ctx.fillStyle = road; ctx.fillRect(0, 680, 1600, 386);
+
+        ctx.strokeStyle = 'rgba(247, 190, 114, 0.55)'; ctx.lineWidth = 4;
+        [[1040, 680, 520, 1066], [1085, 680, 890, 1066], [1135, 680, 1420, 1066]].forEach(([x1,y1,x2,y2]) => {
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        });
+
+        const refl = ctx.createRadialGradient(1080, 860, 20, 1080, 860, 340);
+        refl.addColorStop(0, 'rgba(255, 186, 98, 0.55)'); refl.addColorStop(1, 'rgba(255, 186, 98, 0)');
+        ctx.fillStyle = refl; ctx.fillRect(640, 680, 860, 386);
+
+        const drawPerson = (cx, baseY, sc, coat, hat) => {
+          ctx.save(); ctx.translate(cx, baseY); ctx.scale(sc, sc);
+          ctx.fillStyle = 'rgba(8,10,14,0.55)';
+          ctx.beginPath(); ctx.ellipse(-95, 6, 110, 14, -0.08, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#101218'; ctx.fillRect(-14, -75, 11, 75); ctx.fillRect(6, -75, 11, 72);
+          ctx.fillStyle = coat;
+          ctx.beginPath(); ctx.moveTo(-24, -155); ctx.lineTo(24, -155); ctx.lineTo(30, -68); ctx.lineTo(-28, -68); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#15151a'; ctx.beginPath(); ctx.arc(0, -176, 17, 0, Math.PI * 2); ctx.fill();
+          if (hat) { ctx.fillRect(-24, -190, 48, 6); ctx.fillRect(-14, -203, 28, 14); }
+          ctx.strokeStyle = 'rgba(255,224,152,0.85)'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(22, -155); ctx.lineTo(28, -70); ctx.stroke();
+          ctx.restore();
+        };
+        drawPerson(1035, 895, 1.15, '#191d26', true);
+        drawPerson(570, 825, 0.72, '#241b20', false);
+        drawPerson(630, 828, 0.68, '#1e222b', false);
+
+        ctx.fillStyle = '#d93829'; ctx.fillRect(1310, 390, 92, 165);
+        ctx.fillStyle = '#ffe9cc'; ctx.font = 'bold 28px sans-serif';
+        ctx.fillText('CAFE', 1318, 455); ctx.fillText('1928', 1322, 500);
+        addSubtleGrain(ctx, 1600, 1066, 8);
+      } else if (type === 'arch') {
+        ctx.fillStyle = '#d9d3c9'; ctx.fillRect(0, 0, 1600, 1066);
+        ctx.fillStyle = '#b94e34'; ctx.fillRect(920, 0, 680, 820);
+        ctx.fillStyle = '#25282e';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(520, 0); ctx.lineTo(390, 1066); ctx.lineTo(0, 1066); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255, 245, 222, 0.88)';
+        ctx.beginPath(); ctx.moveTo(560, 0); ctx.lineTo(1060, 0); ctx.lineTo(740, 820); ctx.lineTo(260, 820); ctx.closePath(); ctx.fill();
+        const floor = ctx.createLinearGradient(0, 820, 0, 1066);
+        floor.addColorStop(0, '#c2bbb0'); floor.addColorStop(1, '#8c857b');
+        ctx.fillStyle = floor; ctx.fillRect(0, 820, 1600, 246);
+        ctx.fillStyle = '#f6f3ee'; ctx.fillRect(1080, 220, 310, 390);
+        const art = ctx.createLinearGradient(1105, 245, 1365, 585);
+        art.addColorStop(0, '#103f78'); art.addColorStop(0.55, '#1d6ca3'); art.addColorStop(1, '#e8a838');
+        ctx.fillStyle = art; ctx.fillRect(1105, 245, 260, 340);
+        ctx.fillStyle = '#1b1d22'; ctx.beginPath(); ctx.arc(690, 290, 105, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f2ede4'; ctx.beginPath(); ctx.arc(708, 298, 92, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(20,22,26,0.32)'; ctx.beginPath(); ctx.ellipse(910, 888, 70, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1b1e24'; ctx.fillRect(942, 795, 12, 92); ctx.fillRect(962, 795, 12, 92);
+        ctx.fillStyle = '#e5a428';
+        ctx.beginPath(); ctx.moveTo(932, 685); ctx.lineTo(986, 685); ctx.lineTo(996, 808); ctx.lineTo(924, 808); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#22242a'; ctx.beginPath(); ctx.arc(959, 660, 18, 0, Math.PI * 2); ctx.fill();
+        addSubtleGrain(ctx, 1600, 1066, 6);
+      } else {
+        const sky = ctx.createLinearGradient(0, 0, 0, 620);
+        sky.addColorStop(0, '#122036'); sky.addColorStop(0.45, '#2d4766');
+        sky.addColorStop(0.78, '#b86c5c'); sky.addColorStop(1, '#f0b97a');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, 1600, 1066);
+        ctx.fillStyle = '#53627a';
+        ctx.beginPath(); ctx.moveTo(0, 560); ctx.lineTo(310, 310); ctx.lineTo(540, 440);
+        ctx.lineTo(890, 210); ctx.lineTo(1240, 430); ctx.lineTo(1600, 290); ctx.lineTo(1600, 720); ctx.lineTo(0, 720); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#f2caa2';
+        ctx.beginPath(); ctx.moveTo(890, 210); ctx.lineTo(1080, 370); ctx.lineTo(955, 420); ctx.lineTo(860, 325); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#223342';
+        ctx.beginPath(); ctx.moveTo(0, 480); ctx.lineTo(480, 600); ctx.lineTo(1060, 520); ctx.lineTo(1600, 610); ctx.lineTo(1600, 780); ctx.lineTo(0, 780); ctx.closePath(); ctx.fill();
+        const lake = ctx.createLinearGradient(0, 650, 0, 1066);
+        lake.addColorStop(0, '#4a5a6e'); lake.addColorStop(0.4, '#2c3d4f'); lake.addColorStop(1, '#141e29');
+        ctx.fillStyle = lake; ctx.fillRect(0, 650, 1600, 416);
+        const peakRef = ctx.createRadialGradient(910, 820, 20, 910, 820, 260);
+        peakRef.addColorStop(0, 'rgba(242, 188, 126, 0.55)'); peakRef.addColorStop(1, 'rgba(242, 188, 126, 0)');
+        ctx.fillStyle = peakRef; ctx.fillRect(600, 650, 620, 380);
+        ctx.fillStyle = '#182124';
+        ctx.beginPath(); ctx.moveTo(0, 740); ctx.lineTo(540, 780); ctx.lineTo(640, 845); ctx.lineTo(0, 960); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#b83227'; ctx.fillRect(360, 705, 118, 78);
+        ctx.fillStyle = '#1c1f26'; ctx.beginPath(); ctx.moveTo(346, 708); ctx.lineTo(419, 658); ctx.lineTo(492, 708); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffe29a'; ctx.fillRect(386, 730, 26, 28); ctx.fillRect(432, 730, 26, 28);
+        ctx.fillStyle = 'rgba(255, 210, 120, 0.35)'; ctx.fillRect(386, 860, 26, 70);
+
+        // Alpine stag / deer silhouette on the right foreground spit (animal subject)
+        ctx.save();
+        ctx.translate(1150, 815);
+        ctx.fillStyle = '#181412';
+        ctx.beginPath(); ctx.ellipse(0, 0, 56, 26, -0.06, 0, Math.PI * 2); ctx.fill(); // body
+        ctx.fillRect(-38, 12, 10, 68); ctx.fillRect(-20, 16, 9, 64); // hind legs
+        ctx.fillRect(24, 14, 10, 66); ctx.fillRect(39, 10, 9, 70);   // front legs
+        ctx.beginPath(); ctx.moveTo(32, -10); ctx.lineTo(58, -58); ctx.lineTo(74, -50); ctx.lineTo(52, 8); ctx.closePath(); ctx.fill(); // neck
+        ctx.beginPath(); ctx.ellipse(72, -58, 22, 11, 0.12, 0, Math.PI * 2); ctx.fill(); // head
+        // Antlers
+        ctx.strokeStyle = '#181412'; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(64, -66); ctx.lineTo(54, -102); ctx.lineTo(38, -118);
+        ctx.moveTo(54, -88); ctx.lineTo(70, -106);
+        ctx.moveTo(72, -66); ctx.lineTo(84, -100); ctx.lineTo(100, -114);
+        ctx.stroke();
+        // Warm sunset rim highlight on stag back
+        ctx.strokeStyle = 'rgba(255, 214, 152, 0.85)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, -2, 54, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+        ctx.restore();
+
+        addSubtleGrain(ctx, 1600, 1066, 7);
+      }
+      state.sampleCache[type] = c;
+      return c;
+    }
+
+    function addSubtleGrain(ctx, w, h, amount) {
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+      let seed = 1337;
+      for (let i = 0; i < d.length; i += 4) {
+        seed = (seed * 16807) % 2147483647;
+        const n = ((seed & 255) / 255 - 0.5) * amount * 2;
+        d[i] = Math.max(0, Math.min(255, d[i] + n));
+        d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+        d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    // =========================================================================
+    // 6. COMPUTER VISION: SALIENCY + INTEGRAL IMAGE COMPOSITION ENGINE
+    // =========================================================================
+    function buildIntegral(arr, w, h) {
+      const out = new Float64Array((w + 1) * (h + 1));
+      const stride = w + 1;
+      for (let y = 0; y < h; y++) {
+        let rowSum = 0;
+        const rowOff = y * w;
+        const outRow = (y + 1) * stride;
+        const prevRow = y * stride;
+        for (let x = 0; x < w; x++) {
+          rowSum += arr[rowOff + x];
+          out[outRow + x + 1] = out[prevRow + x + 1] + rowSum;
+        }
+      }
+      return out;
+    }
+
+    function rectSum(integral, w, x, y, rw, rh) {
+      const x1 = Math.max(0, Math.min(w, Math.round(x)));
+      const y1 = Math.max(0, Math.round(y));
+      const x2 = Math.max(x1, Math.min(w, Math.round(x + rw)));
+      const y2 = Math.max(y1, Math.round(y + rh));
+      const stride = w + 1;
+      const maxY = (integral.length / stride) - 1;
+      const cy1 = Math.min(maxY, y1);
+      const cy2 = Math.min(maxY, y2);
+      return integral[cy2 * stride + x2] - integral[cy1 * stride + x2] - integral[cy2 * stride + x1] + integral[cy1 * stride + x1];
+    }
+
+    function rectMean(integral, w, x, y, rw, rh) {
+      return rectSum(integral, w, x, y, rw, rh) / Math.max(1, Math.round(rw) * Math.round(rh));
+    }
+
+    function analyzeImage(source, modeKey) {
+      const maxSide = 220;
+      const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
+      const w = Math.max(48, Math.round(source.width * scale));
+      const h = Math.max(48, Math.round(source.height * scale));
+      const tmp = document.createElement('canvas');
+      tmp.width = w; tmp.height = h;
+      const tctx = tmp.getContext('2d');
+      tctx.drawImage(source, 0, 0, w, h);
+      const { data } = tctx.getImageData(0, 0, w, h);
+
+      const n = w * h;
+      const lum = new Float32Array(n), lumSq = new Float32Array(n), sat = new Float32Array(n), warmth = new Float32Array(n), edge = new Float32Array(n);
+      let meanR = 0, meanG = 0, meanB = 0;
+
+      for (let i = 0; i < n; i++) {
+        const r = data[i * 4] / 255, g = data[i * 4 + 1] / 255, b = data[i * 4 + 2] / 255;
+        meanR += r; meanG += g; meanB += b;
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        lum[i] = l; lumSq[i] = l * l;
+        const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+        sat[i] = maxC > 0.001 ? (maxC - minC) / maxC : 0;
+        warmth[i] = Math.max(0, (r - b) * 0.7 + (r - g) * 0.3) * (0.4 + 0.6 * l);
+      }
+      meanR /= n; meanG /= n; meanB /= n;
+
+      let maxEdge = 0.001;
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x;
+          const gx = -lum[i - w - 1] + lum[i - w + 1] - 2 * lum[i - 1] + 2 * lum[i + 1] - lum[i + w - 1] + lum[i + w + 1];
+          const gy = -lum[i - w - 1] - 2 * lum[i - w] - lum[i - w + 1] + lum[i + w - 1] + 2 * lum[i + w] + lum[i + w + 1];
+          const mag = Math.sqrt(gx * gx + gy * gy);
+          edge[i] = mag;
+          if (mag > maxEdge) maxEdge = mag;
+        }
+      }
+
+      const weights = MODE_CONFIG[modeKey].saliencyWeights;
+      const saliency = new Float32Array(n);
+      let maxSal = 0.001;
+      for (let i = 0; i < n; i++) {
+        const r = data[i * 4] / 255, g = data[i * 4 + 1] / 255, b = data[i * 4 + 2] / 255;
+        const colorDist = Math.sqrt((r - meanR) ** 2 + (g - meanG) ** 2 + (b - meanB) ** 2);
+        const eNorm = edge[i] / maxEdge;
+        edge[i] = eNorm;
+        const sVal = colorDist * weights.contrast + eNorm * weights.edge + sat[i] * weights.saturation + warmth[i] * weights.warmth;
+        saliency[i] = sVal;
+        if (sVal > maxSal) maxSal = sVal;
+      }
+      for (let i = 0; i < n; i++) saliency[i] /= maxSal;
+
+      const heatCanvas = document.createElement('canvas');
+      heatCanvas.width = w; heatCanvas.height = h;
+      const hctx = heatCanvas.getContext('2d');
+      const himg = hctx.createImageData(w, h);
+      for (let i = 0; i < n; i++) {
+        const v = Math.pow(saliency[i], 0.85);
+        himg.data[i * 4] = Math.round(Math.min(255, v * 360));
+        himg.data[i * 4 + 1] = Math.round(Math.max(0, (v - 0.35) * 290));
+        himg.data[i * 4 + 2] = Math.round(Math.max(0, (1 - v) * 160));
+        himg.data[i * 4 + 3] = Math.round(v * 185);
+      }
+      hctx.putImageData(himg, 0, 0);
+
+      const intLum = buildIntegral(lum, w, h);
+      const entities = detectSubjectEntities(data, lum, edge, saliency, intLum, w, h);
+
+      return {
+        w, h,
+        intSal: buildIntegral(saliency, w, h), intEdge: buildIntegral(edge, w, h),
+        intLum, intLumSq: buildIntegral(lumSq, w, h),
+        intSat: buildIntegral(sat, w, h), intWarm: buildIntegral(warmth, w, h),
+        heatmapCanvas: heatCanvas,
+        entities
+      };
+    }
+
+    // Detects indivisible foreground people & animals using skin-tone, local center-surround silhouette contrast, and edge-enclosed saliency
+    function detectSubjectEntities(data, lum, edge, saliency, intLum, w, h) {
+      const n = w * h;
+      const rawMask = new Uint8Array(n);
+      const rad = Math.max(8, Math.round(Math.min(w, h) * 0.09));
+
+      for (let y = 2; y < h - 2; y++) {
+        for (let x = 2; x < w - 2; x++) {
+          const i = y * w + x;
+          const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+          // YCbCr skin-tone cue (human faces / hands)
+          const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+          const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+          const isSkin = (r > 60 && g > 35 && b > 20 && r > g && r > b && cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173);
+
+          // Local center-surround luminance contrast (catches human & animal silhouettes against brighter/darker backgrounds)
+          const bgLum = rectMean(intLum, w, x - rad, y - rad, rad * 2, rad * 2);
+          const localContrast = Math.abs(lum[i] - bgLum);
+
+          // Organic foreground entity score
+          const score = (isSkin ? 0.55 : 0) + localContrast * 0.95 + saliency[i] * 0.48 + edge[i] * 0.32;
+          if (score > 0.64 || (isSkin && saliency[i] > 0.25)) {
+            rawMask[i] = 1;
+          }
+        }
+      }
+
+      // 3x3 morphological dilation to unify limbs / head / antlers into one cohesive entity
+      const mask = new Uint8Array(n);
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x;
+          if (
+            rawMask[i] || rawMask[i - 1] || rawMask[i + 1] ||
+            rawMask[i - w] || rawMask[i + w]
+          ) {
+            mask[i] = 1;
+          }
+        }
+      }
+
+      // Connected components (BFS)
+      const visited = new Uint8Array(n);
+      const queue = new Int32Array(n);
+      const rawBoxes = [];
+
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const start = y * w + x;
+          if (!mask[start] || visited[start]) continue;
+          let head = 0, tail = 0;
+          queue[tail++] = start;
+          visited[start] = 1;
+          let minX = x, maxX = x, minY = y, maxY = y, count = 0, salSum = 0, skinHits = 0;
+
+          while (head < tail) {
+            const cur = queue[head++];
+            const cx = cur % w, cy = (cur - cx) / w;
+            count++;
+            salSum += saliency[cur];
+            const r = data[cur * 4], g = data[cur * 4 + 1], b = data[cur * 4 + 2];
+            const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+            const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+            if (r > 60 && r > g && r > b && cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173) skinHits++;
+
+            if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+            if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+
+            const neighbors = [cur - 1, cur + 1, cur - w, cur + w];
+            for (let k = 0; k < 4; k++) {
+              const nb = neighbors[k];
+              if (nb >= 0 && nb < n && mask[nb] && !visited[nb]) {
+                const nbx = nb % w;
+                if (Math.abs(nbx - cx) <= 1) {
+                  visited[nb] = 1;
+                  queue[tail++] = nb;
+                }
+              }
+            }
+          }
+
+          const bw = maxX - minX + 1;
+          const bh = maxY - minY + 1;
+          const boxArea = bw * bh;
+          const imgArea = w * h;
+          const fillRatio = count / Math.max(1, boxArea);
+
+          // Filter out tiny noise, huge background walls, or horizon strips
+          if (
+            boxArea >= imgArea * 0.0045 &&
+            boxArea <= imgArea * 0.36 &&
+            bw <= w * 0.55 &&
+            bh <= h * 0.72 &&
+            fillRatio >= 0.18
+          ) {
+            // Skip border-flush architectural blocks (e.g. full-left building edge)
+            const touchesTwoBorders = (minX <= 2 ? 1 : 0) + (maxX >= w - 3 ? 1 : 0) + (minY <= 2 ? 1 : 0) + (maxY >= h - 3 ? 1 : 0);
+            if (touchesTwoBorders >= 2 && boxArea > imgArea * 0.10) continue;
+            rawBoxes.push({
+              x: minX, y: minY, w: bw, h: bh,
+              strength: (salSum / Math.max(1, count)) * Math.sqrt(count),
+              skinRatio: skinHits / Math.max(1, count)
+            });
+          }
+        }
+      }
+
+      // Merge vertically adjacent / overlapping fragments (e.g., head + torso + legs)
+      const merged = [];
+      rawBoxes.sort((a, b) => a.y - b.y);
+      for (const box of rawBoxes) {
+        let joined = false;
+        for (const m of merged) {
+          const xOverlap = Math.min(m.x + m.w, box.x + box.w) - Math.max(m.x, box.x);
+          const minW = Math.min(m.w, box.w);
+          const vGap = Math.max(0, box.y - (m.y + m.h), m.y - (box.y + box.h));
+          if (xOverlap > minW * 0.25 && vGap <= h * 0.06) {
+            const nx1 = Math.min(m.x, box.x), ny1 = Math.min(m.y, box.y);
+            const nx2 = Math.max(m.x + m.w, box.x + box.w), ny2 = Math.max(m.y + m.h, box.y + box.h);
+            m.x = nx1; m.y = ny1; m.w = nx2 - nx1; m.h = ny2 - ny1;
+            m.strength = Math.max(m.strength, box.strength);
+            m.skinRatio = Math.max(m.skinRatio, box.skinRatio);
+            joined = true;
+            break;
+          }
+        }
+        if (!joined) merged.push({ ...box });
+      }
+
+      // Normalize & add protective breathing margin
+      merged.sort((a, b) => b.strength - a.strength);
+      return merged.slice(0, 6).map((b, idx) => {
+        const padX = b.w * 0.08 + w * 0.01;
+        const padY = b.h * 0.06 + h * 0.01;
+        const nx1 = Math.max(0, (b.x - padX) / w);
+        const ny1 = Math.max(0, (b.y - padY) / h);
+        const nx2 = Math.min(1, (b.x + b.w + padX) / w);
+        const ny2 = Math.min(1, (b.y + b.h + padY) / h);
+        const aspect = (nx2 - nx1) / Math.max(0.001, ny2 - ny1);
+        const isPerson = b.skinRatio > 0.08 || aspect < 0.85;
+        return {
+          id: idx + 1,
+          label: isPerson ? '人物主体' : '动物/主体',
+          nx: nx1, ny: ny1, nw: nx2 - nx1, nh: ny2 - ny1
+        };
+      });
+    }
+
+    // Checks whether a crop rectangle strictly avoids cutting any person/animal in half AND never decapitates human/animal heads
+    function evaluateEntityIntegrity(nx, ny, nw, nh, entities, isWideCinema = false) {
+      let halfCutCount = 0;
+      let headCutCount = 0;
+      let intactCount = 0;
+      let headPreservedCount = 0;
+      let maxViolation = 0;
+
+      for (const e of entities) {
+        const ix1 = Math.max(nx, e.nx);
+        const iy1 = Math.max(ny, e.ny);
+        const ix2 = Math.min(nx + nw, e.nx + e.nw);
+        const iy2 = Math.min(ny + nh, e.ny + e.nh);
+        if (ix2 <= ix1 || iy2 <= iy1) continue;
+
+        const interArea = (ix2 - ix1) * (iy2 - iy1);
+        const entArea = Math.max(0.00001, e.nw * e.nh);
+        const cover = interArea / entArea;
+        if (cover <= 0.04) continue;
+
+        // Protected Head Zone: top 36% of person/animal bounding box
+        const headH = Math.max(0.03, e.nh * 0.36);
+        const hx1 = Math.max(nx, e.nx);
+        const hy1 = Math.max(ny, e.ny);
+        const hx2 = Math.min(nx + nw, e.nx + e.nw);
+        const hy2 = Math.min(ny + nh, e.ny + headH);
+        const headInter = (hx2 > hx1 && hy2 > hy1) ? (hx2 - hx1) * (hy2 - hy1) : 0;
+        const headArea = Math.max(0.00001, e.nw * headH);
+        const headCover = headInter / headArea;
+        const topSlicedHead = ny > e.ny + e.nh * 0.02;
+
+        // Horizontal completeness: did left/right edge slice the person/animal vertically down the middle?
+        const horizCover = (ix2 - ix1) / Math.max(0.00001, e.nw);
+
+        if (headCover < 0.96 || topSlicedHead) {
+          // Head of person or animal was cut off or sliced! Strictly forbidden.
+          headCutCount++;
+          halfCutCount++;
+          maxViolation = Math.max(maxViolation, 1.0);
+        } else if (cover >= 0.90) {
+          intactCount++;
+          headPreservedCount++;
+        } else if (isWideCinema && horizCover >= 0.94 && headCover >= 0.96 && cover >= 0.42) {
+          // For 2.35:1 / 16:9 widescreen cinema: keeping the entire head + upper torso/body intact horizontally is classic cinema medium framing
+          headPreservedCount++;
+        } else {
+          halfCutCount++;
+          const severity = 1 - Math.abs(cover - 0.5) * 1.4;
+          maxViolation = Math.max(maxViolation, Math.max(0.25, severity));
+        }
+      }
+      return { halfCutCount, headCutCount, intactCount, headPreservedCount, maxViolation };
+    }
+
+    function evaluateCropMetrics(an, x, y, cw, ch) {
+      const { w, intSal, intEdge, intLum, intLumSq, intSat, intWarm } = an;
+      const salMean = rectMean(intSal, w, x, y, cw, ch);
+      const edgeMean = rectMean(intEdge, w, x, y, cw, ch);
+      const satMean = rectMean(intSat, w, x, y, cw, ch);
+      const warmMean = rectMean(intWarm, w, x, y, cw, ch);
+      const lumMean = rectMean(intLum, w, x, y, cw, ch);
+      const lumStd = Math.sqrt(Math.max(0, rectMean(intLumSq, w, x, y, cw, ch) - lumMean * lumMean));
+
+      const pw = cw * 0.22, ph = ch * 0.22;
+      const thirdVals = [
+        [x + cw / 3 - pw / 2, y + ch / 3 - ph / 2],
+        [x + (2 * cw) / 3 - pw / 2, y + ch / 3 - ph / 2],
+        [x + cw / 3 - pw / 2, y + (2 * ch) / 3 - ph / 2],
+        [x + (2 * cw) / 3 - pw / 2, y + (2 * ch) / 3 - ph / 2]
+      ].map(([px, py]) => rectMean(intSal, w, px, py, pw, ph));
+      const thirdsPeak = Math.max(...thirdVals);
+      const upperThirdPeak = Math.max(thirdVals[0], thirdVals[1]);
+
+      const phiPeak = Math.max(...[
+        [x + cw * 0.382 - pw / 2, y + ch * 0.382 - ph / 2],
+        [x + cw * 0.618 - pw / 2, y + ch * 0.382 - ph / 2],
+        [x + cw * 0.382 - pw / 2, y + ch * 0.618 - ph / 2],
+        [x + cw * 0.618 - pw / 2, y + ch * 0.618 - ph / 2]
+      ].map(([px, py]) => rectMean(intSal, w, px, py, pw, ph)));
+
+      const centerFocal = rectMean(intSal, w, x + cw * 0.25, y + ch * 0.22, cw * 0.5, ch * 0.5);
+      const safeZoneCenter = rectMean(intSal, w, x + cw * 0.12, y + ch * 0.18, cw * 0.76, ch * 0.56);
+      const topClean = Math.max(0, 1 - rectMean(intEdge, w, x + cw * 0.08, y, cw * 0.84, ch * 0.18) * 2.2);
+
+      const leftSal = rectMean(intSal, w, x, y, cw * 0.48, ch);
+      const rightSal = rectMean(intSal, w, x + cw * 0.52, y, cw * 0.48, ch);
+      const dualBalance = Math.min(leftSal, rightSal) / (Math.max(leftSal, rightSal) + 0.05) * (leftSal + rightSal);
+
+      const minQuiet = Math.min(
+        rectMean(intEdge, w, x, y, cw * 0.5, ch),
+        rectMean(intEdge, w, x + cw * 0.5, y, cw * 0.5, ch),
+        rectMean(intEdge, w, x, y, cw, ch * 0.42)
+      );
+      const negativeSpace = Math.max(0, Math.min(1, (1 - minQuiet * 2.4) * (0.45 + 0.55 * thirdsPeak)));
+      const contextBalance = Math.min(1, salMean * 1.45) * (1 - Math.abs(leftSal - rightSal) * 0.35);
+
+      const innerLum = rectMean(intLum, w, x + cw * 0.16, y + ch * 0.16, cw * 0.68, ch * 0.68);
+      const borderLum = (lumMean - innerLum * 0.46) / 0.54;
+      const frameInFrame = Math.max(0, Math.min(1, 0.45 + (innerLum - borderLum) * 1.9));
+
+      const tl = rectMean(intSal, w, x, y, cw * 0.4, ch * 0.4);
+      const br = rectMean(intSal, w, x + cw * 0.6, y + ch * 0.6, cw * 0.4, ch * 0.4);
+      const tr = rectMean(intSal, w, x + cw * 0.6, y, cw * 0.4, ch * 0.4);
+      const bl = rectMean(intSal, w, x, y + ch * 0.6, cw * 0.4, ch * 0.4);
+      const diagonalTension = Math.max((tl + br) * 0.5, (tr + bl) * 0.5);
+
+      const edgePad = Math.max(2, Math.min(cw, ch) * 0.06);
+      const borderSal = (
+        rectMean(intSal, w, x, y, cw, edgePad) +
+        rectMean(intSal, w, x, y + ch - edgePad, cw, edgePad) +
+        rectMean(intSal, w, x, y, edgePad, ch) +
+        rectMean(intSal, w, x + cw - edgePad, y, edgePad, ch)
+      ) * 0.25;
+
+      return {
+        saliencyDensity: Math.min(1, salMean * 1.6), edgeEnergy: Math.min(1, edgeMean * 2.4),
+        chiaroscuro: Math.min(1, lumStd * 3.1), colorPop: Math.min(1, satMean * 1.65 + warmMean * 0.5),
+        warmFocal: Math.min(1, warmMean * 2.6), thirdsPeak: Math.min(1, thirdsPeak * 1.35),
+        upperThirdPeak: Math.min(1, upperThirdPeak * 1.35), phiPeak: Math.min(1, phiPeak * 1.35),
+        centerFocal: Math.min(1, centerFocal * 1.4), safeZoneCenter: Math.min(1, safeZoneCenter * 1.4),
+        topClean, negativeSpace, contextBalance, dualBalance: Math.min(1, dualBalance * 1.2),
+        frameInFrame, diagonalTension: Math.min(1, diagonalTension * 1.4),
+        edgeClutter: Math.min(1, borderSal * 1.3),
+        spacePercent: Math.round(Math.max(8, Math.min(72, (1 - minQuiet * 2.2) * 65)))
+      };
+    }
+
+    function iou(a, b) {
+      const x1 = Math.max(a.nx, b.nx), y1 = Math.max(a.ny, b.ny);
+      const x2 = Math.min(a.nx + a.nw, b.nx + b.nw), y2 = Math.min(a.ny + a.nh, b.ny + b.nh);
+      if (x2 <= x1 || y2 <= y1) return 0;
+      const inter = (x2 - x1) * (y2 - y1);
+      const union = a.nw * a.nh + b.nw * b.nh - inter;
+      return union > 0 ? inter / union : 0;
+    }
+
+    function generateSmartCrops(source, modeKey, targetCount) {
+      const an = analyzeImage(source, modeKey);
+      state.analysis = an;
+      const { w, h, entities } = an;
+      const imgAspect = w / h;
+      const archetypes = MODE_CONFIG[modeKey].archetypes;
+      const protect = state.protectSubjects && entities.length > 0;
+      const allCandidates = [];
+
+      const evalWindow = (arch, x, y, cw, ch) => {
+        const nx = x / w, ny = y / h, nw = cw / w, nh = ch / h;
+        const metrics = evaluateCropMetrics(an, x, y, cw, ch);
+        const isWideCinema = arch.ratio >= 1.75;
+        const integrity = protect
+          ? evaluateEntityIntegrity(nx, ny, nw, nh, entities, isWideCinema)
+          : { halfCutCount: 0, headCutCount: 0, intactCount: 0, headPreservedCount: 0, maxViolation: 0 };
+        let rawScore = arch.scoreFn(metrics) - metrics.edgeClutter * 0.08;
+        if (protect) {
+          if (integrity.headCutCount > 0) {
+            // Nuclear penalty: NEVER decapitate a person or animal head
+            rawScore -= (4.0 + integrity.headCutCount * 1.8);
+          } else if (integrity.halfCutCount > 0) {
+            // Massive penalty so half-cut candidates are strictly avoided
+            rawScore -= (1.8 + integrity.halfCutCount * 0.8 + integrity.maxViolation * 0.6);
+          } else if (integrity.headPreservedCount > 0 || integrity.intactCount > 0) {
+            // Reward cleanly keeping whole people/animals & heads intact inside the frame
+            rawScore += Math.min(0.22, integrity.intactCount * 0.09 + integrity.headPreservedCount * 0.08);
+          }
+        }
+        return { arch, nx, ny, nw, nh, rawScore, metrics, integrity };
+      };
+
+      for (const arch of archetypes) {
+        const archBest = [];
+        for (const scale of arch.scales) {
+          let cw, ch;
+          if (arch.ratio >= imgAspect) { cw = w * scale; ch = cw / arch.ratio; }
+          else { ch = h * scale; cw = ch * arch.ratio; }
+          if (cw > w || ch > h || cw < 18 || ch < 18) continue;
+
+          const stepsX = Math.max(1, Math.min(11, Math.round((w - cw) / (w * 0.065)) + 1));
+          const stepsY = Math.max(1, Math.min(11, Math.round((h - ch) / (h * 0.065)) + 1));
+          for (let sy = 0; sy < stepsY; sy++) {
+            const y = stepsY === 1 ? (h - ch) / 2 : (sy / (stepsY - 1)) * (h - ch);
+            for (let sx = 0; sx < stepsX; sx++) {
+              const x = stepsX === 1 ? (w - cw) / 2 : (sx / (stepsX - 1)) * (w - cw);
+              let cand = evalWindow(arch, x, y, cw, ch);
+
+              // Auto-snap nudge: snap above head (headroom) or around body to never slice heads or cut subjects in half
+              if (protect && (cand.integrity.headCutCount > 0 || cand.integrity.halfCutCount > 0)) {
+                for (const e of entities) {
+                  const ex1 = e.nx * w, ey1 = e.ny * h, ex2 = (e.nx + e.nw) * w, ey2 = (e.ny + e.nh) * h;
+                  const headroom = Math.max(4, ch * 0.08);
+                  const snaps = [
+                    [x, Math.max(0, Math.min(h - ch, ey1 - headroom))], // Headroom snap (critical for 2.35:1 cinema)
+                    [x, Math.max(0, Math.min(h - ch, ey1 - 2))],
+                    [x, Math.max(0, Math.min(h - ch, ey2 - ch + 2))],
+                    [Math.max(0, Math.min(w - cw, ex1 - 2)), Math.max(0, Math.min(h - ch, ey1 - headroom))],
+                    [Math.max(0, Math.min(w - cw, ex1 - 2)), y],
+                    [Math.max(0, Math.min(w - cw, ex2 - cw + 2)), y],
+                    [Math.max(0, Math.min(w - cw, ex2 + 2)), y],
+                    [Math.max(0, Math.min(w - cw, ex1 - cw - 2)), y]
+                  ];
+                  for (const [nxPos, nyPos] of snaps) {
+                    const snapped = evalWindow(arch, nxPos, nyPos, cw, ch);
+                    if (snapped.rawScore > cand.rawScore) cand = snapped;
+                  }
+                }
+              }
+              archBest.push(cand);
+            }
+          }
+        }
+        archBest.sort((a, b) => b.rawScore - a.rawScore);
+        // Strictly prioritize zero head-cuts first, then zero half-cuts
+        const noHeadCut = protect ? archBest.filter((c) => c.integrity.headCutCount === 0) : archBest;
+        const cleanBest = protect ? noHeadCut.filter((c) => c.integrity.halfCutCount === 0) : archBest;
+        const pool = cleanBest.length > 0 ? cleanBest : (noHeadCut.length > 0 ? noHeadCut : archBest);
+        let kept = 0;
+        for (const cand of pool) {
+          if (kept >= 3) break;
+          if (allCandidates.every((c) => c.arch.id !== arch.id || iou(c, cand) < 0.42)) {
+            allCandidates.push(cand); kept++;
+          }
+        }
+      }
+
+      const picked = [];
+      const byArch = new Map();
+      for (const c of allCandidates) {
+        if (!byArch.has(c.arch.id) || c.rawScore > byArch.get(c.arch.id).rawScore) byArch.set(c.arch.id, c);
+      }
+      for (const c of Array.from(byArch.values()).sort((a, b) => b.rawScore - a.rawScore)) {
+        if (picked.length >= targetCount) break;
+        if (picked.every((p) => iou(p, c) < 0.62)) picked.push(c);
+      }
+      allCandidates.sort((a, b) => b.rawScore - a.rawScore);
+      for (const th of [0.38, 0.55, 0.72]) {
+        for (const c of allCandidates) {
+          if (picked.length >= targetCount) break;
+          if (!picked.includes(c) && picked.every((p) => iou(p, c) < th)) picked.push(c);
+        }
+      }
+
+      const scores = picked.map((p) => p.rawScore);
+      const minS = Math.min(...scores, 0), span = Math.max(0.05, Math.max(...scores, 1) - minS);
+      const paletteVars = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5', '--chart-6'];
+
+      return picked.map((c, idx) => {
+        const pxX = Math.round(c.nx * state.sourceWidth);
+        const pxY = Math.round(c.ny * state.sourceHeight);
+        const pxW = Math.max(1, Math.round(c.nw * state.sourceWidth));
+        const pxH = Math.max(1, Math.round(c.nh * state.sourceHeight));
+        const thumb = renderCropToDataUrl(source, pxX, pxY, pxW, pxH, { maxDim: 480, format: 'image/jpeg', quality: 0.88, border: false });
+        return {
+          id: idx + 1,
+          code: '#' + String(idx + 1).padStart(2, '0'),
+          colorVar: paletteVars[idx % paletteVars.length],
+          arch: c.arch, nx: c.nx, ny: c.ny, nw: c.nw, nh: c.nh,
+          pxX, pxY, pxW, pxH,
+          score: Math.round(83 + ((c.rawScore - minS) / span) * 14),
+          metrics: c.metrics,
+          integrity: c.integrity,
+          thumbUrl: thumb.dataUrl
+        };
+      });
+    }
+
+    function renderCropToDataUrl(source, x, y, w, h, opts = {}) {
+      const { maxDim = 0, format = 'image/jpeg', quality = 0.95, border = false } = opts;
+      let outW = w, outH = h;
+      if (maxDim > 0 && Math.max(w, h) > maxDim) {
+        const s = maxDim / Math.max(w, h);
+        outW = Math.max(1, Math.round(w * s));
+        outH = Math.max(1, Math.round(h * s));
+      }
+      const pad = border ? Math.round(Math.min(outW, outH) * 0.065) : 0;
+      const bottomExtra = border ? Math.round(pad * 0.55) : 0;
+      const c = document.createElement('canvas');
+      c.width = outW + pad * 2;
+      c.height = outH + pad * 2 + bottomExtra;
+      const ctx = c.getContext('2d');
+      if (border) {
+        ctx.fillStyle = '#faf9f6';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+        ctx.lineWidth = Math.max(1, Math.round(pad * 0.04));
+        ctx.strokeRect(pad - 1, pad - 1, outW + 2, outH + 2);
+      }
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(source, x, y, w, h, pad, pad, outW, outH);
+      return { dataUrl: c.toDataURL(format, quality), width: c.width, height: c.height };
+    }
+
+    // =========================================================================
+    // 7. SPATIAL NAVIGATION & MODE SYNC
+    // =========================================================================
+    function getThemeColor(varName, fallback) {
+      return getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || fallback;
+    }
+
+    function setStep(stepNum) {
+      state.step = stepNum;
+      [els.nav1, els.nav2, els.nav3].forEach((b, i) => b.dataset.active = String(i + 1 === stepNum));
+      els.view1.classList.toggle('hidden', stepNum !== 1);
+      els.view2.classList.toggle('hidden', stepNum !== 2);
+      els.view3.classList.toggle('hidden', stepNum !== 3);
+
+      if (stepNum === 2) {
+        if (!state.crops.length && state.sourceImage) runSlicing();
+        else {
+          requestAnimationFrame(() => {
+            drawBaseCanvas();
+            render3DSlicePlates();
+            layoutCoverFlow();
+          });
+        }
+      }
+      if (stepNum === 3) renderGalleryWall();
+    }
+
+    function syncModeUI() {
+      const isDoc = state.mode === 'documentary';
+      els.pedDoc.dataset.active = String(isDoc);
+      els.pedSoc.dataset.active = String(!isDoc);
+      els.quickModeDoc.dataset.active = String(isDoc);
+      els.quickModeSoc.dataset.active = String(!isDoc);
+      els.activeModeChip.textContent = MODE_CONFIG[state.mode].short;
+
+      const dc = els.pedDoc.querySelector('.pedestal-check');
+      const sc = els.pedSoc.querySelector('.pedestal-check');
+      if (isDoc) {
+        dc.style.background = 'var(--primary)'; dc.style.color = 'var(--primary-foreground)'; dc.style.borderColor = 'var(--primary)';
+        sc.style.background = 'transparent'; sc.style.color = 'transparent'; sc.style.borderColor = 'var(--border)';
+      } else {
+        sc.style.background = 'var(--primary)'; sc.style.color = 'var(--primary-foreground)'; sc.style.borderColor = 'var(--primary)';
+        dc.style.background = 'transparent'; dc.style.color = 'transparent'; dc.style.borderColor = 'var(--border)';
+      }
+    }
+
+    function selectMode(newMode, resliceIfStage2 = false) {
+      if (state.mode === newMode) return;
+      state.mode = newMode;
+      syncModeUI();
+      if (resliceIfStage2 && state.step === 2 && state.sourceImage) {
+        runSlicing();
+      }
+    }
+
+    // =========================================================================
+    // 8. 3D OPTICAL CHAMBER RENDERING
+    // =========================================================================
+    function buildGuideSvg(guideType) {
+      if (!state.showGuides) return '';
+      if (guideType === 'thirds') {
+        return `<svg class="guide-svg" viewBox="0 0 100 100" preserveAspectRatio="none"><g stroke="rgba(255,255,255,0.68)" stroke-width="0.6" stroke-dasharray="2.5 2.5"><line x1="33.33" y1="0" x2="33.33" y2="100"/><line x1="66.67" y1="0" x2="66.67" y2="100"/><line x1="0" y1="33.33" x2="100" y2="33.33"/><line x1="0" y1="66.67" x2="100" y2="66.67"/></g></svg>`;
+      }
+      if (guideType === 'phi') {
+        return `<svg class="guide-svg" viewBox="0 0 100 100" preserveAspectRatio="none"><g stroke="rgba(255,255,255,0.68)" stroke-width="0.6" stroke-dasharray="2.5 2.5"><line x1="38.2" y1="0" x2="38.2" y2="100"/><line x1="61.8" y1="0" x2="61.8" y2="100"/><line x1="0" y1="38.2" x2="100" y2="38.2"/><line x1="0" y1="61.8" x2="100" y2="61.8"/></g></svg>`;
+      }
+      if (guideType === 'diagonal') {
+        return `<svg class="guide-svg" viewBox="0 0 100 100" preserveAspectRatio="none"><g stroke="rgba(255,255,255,0.68)" stroke-width="0.6" stroke-dasharray="2.5 2.5"><line x1="0" y1="0" x2="100" y2="100"/><line x1="100" y1="0" x2="0" y2="100"/></g></svg>`;
+      }
+      if (guideType === 'social_916' || guideType === 'social_34') {
+        const top = guideType === 'social_916' ? 16 : 12;
+        const bot = guideType === 'social_916' ? 22 : 10;
+        return `<svg class="guide-svg" viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="0" y="0" width="100" height="${top}" fill="rgba(255,255,255,0.16)"/><rect x="0" y="${100 - bot}" width="100" height="${bot}" fill="rgba(255,255,255,0.16)"/><g stroke="rgba(255,255,255,0.72)" stroke-width="0.6" stroke-dasharray="2.5 2.5"><line x1="0" y1="${top}" x2="100" y2="${top}"/><line x1="0" y1="${100 - bot}" x2="100" y2="${100 - bot}"/></g></svg>`;
+      }
+      return '';
+    }
+
+    function getActiveCrop() {
+      if (state.hoveredId) return state.crops.find((c) => c.id === state.hoveredId) || state.crops[state.focusedIndex];
+      return state.crops[state.focusedIndex] || state.crops[0] || null;
+    }
+
+    function drawBaseCanvas() {
+      if (!state.sourceImage || state.step !== 2) return;
+      const maxW = Math.max(280, els.chamberDropZone.clientWidth - 84);
+      const maxH = 400;
+      const scale = Math.min(maxW / state.sourceWidth, maxH / state.sourceHeight, 1);
+      const dw = Math.round(state.sourceWidth * scale);
+      const dh = Math.round(state.sourceHeight * scale);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      els.photoSlab.style.width = dw + 'px';
+      els.photoSlab.style.height = dh + 'px';
+      els.baseCanvas.style.width = dw + 'px';
+      els.baseCanvas.style.height = dh + 'px';
+      els.baseCanvas.width = Math.round(dw * dpr);
+      els.baseCanvas.height = Math.round(dh * dpr);
+
+      const ctx = els.baseCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.drawImage(state.sourceImage, 0, 0, dw, dh);
+
+      if (state.showHeatmap && state.analysis && state.analysis.heatmapCanvas) {
+        ctx.save(); ctx.globalAlpha = 0.62;
+        ctx.drawImage(state.analysis.heatmapCanvas, 0, 0, dw, dh);
+        ctx.restore();
+      }
+
+      if (getActiveCrop() || state.exploded3D) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        ctx.fillRect(0, 0, dw, dh);
+        ctx.restore();
+      }
+    }
+
+    function render3DSlicePlates() {
+      els.sliceStage.innerHTML = '';
+      if (!state.crops.length) return;
+      const activeCrop = getActiveCrop();
+      const activeId = activeCrop ? activeCrop.id : null;
+      const primary = getThemeColor('--primary', '#2563eb');
+      const sorted = [...state.crops].sort((a, b) => (b.nw * b.nh) - (a.nw * a.nh));
+
+      sorted.forEach((crop, idx) => {
+        const isActive = crop.id === activeId;
+        const isSel = state.selectedIds.has(crop.id);
+        const elevated = isActive || (state.exploded3D && isSel);
+        const color = getThemeColor(crop.colorVar, '#f59e0b');
+        const frameColor = isSel ? primary : color;
+
+        let zDepth = 8 + idx * 2;
+        if (state.exploded3D) zDepth = isActive ? 105 : (isSel ? 38 + (crop.id % 5) * 14 : 14 + idx * 3);
+        else if (isActive) zDepth = 54;
+        else if (isSel) zDepth = 18;
+
+        const plate = document.createElement('div');
+        plate.className = 'slice-plate';
+        plate.dataset.id = String(crop.id);
+        plate.dataset.active = String(isActive);
+        plate.dataset.selected = String(isSel);
+        plate.dataset.elevated = String(elevated);
+        plate.style.left = (crop.nx * 100).toFixed(3) + '%';
+        plate.style.top = (crop.ny * 100).toFixed(3) + '%';
+        plate.style.width = (crop.nw * 100).toFixed(3) + '%';
+        plate.style.height = (crop.nh * 100).toFixed(3) + '%';
+        plate.style.transform = `translateZ(${zDepth}px)`;
+        plate.style.zIndex = String(isActive ? 60 : (isSel ? 30 + idx : 8 + idx));
+        plate.style.opacity = (!isActive && activeId && !state.exploded3D) ? '0.42' : '1';
+        plate.style.display = (!state.showAllBoxes && !isActive && !isSel) ? 'none' : 'block';
+
+        plate.innerHTML = `
+          <img class="slice-img" src="${crop.thumbUrl}" alt="${crop.arch.name}" />
+          <div class="slice-border" style="border-color: ${frameColor};"></div>
+          <span class="corner corner-tl" style="border-color: ${isActive ? color : frameColor};"></span>
+          <span class="corner corner-tr" style="border-color: ${isActive ? color : frameColor};"></span>
+          <span class="corner corner-bl" style="border-color: ${isActive ? color : frameColor};"></span>
+          <span class="corner corner-br" style="border-color: ${isActive ? color : frameColor};"></span>
+          ${buildGuideSvg(crop.arch.guide)}
+          <span class="slice-badge" style="background: ${isActive ? color : 'rgba(10,14,22,0.85)'};">
+            ${crop.code} ${crop.arch.ratioLabel}${isSel ? ' ✓' : ''}
+          </span>
+        `;
+
+        plate.addEventListener('mouseenter', (e) => {
+          e.stopPropagation();
+          if (state.cam.dragging) return;
+          state.hoveredId = crop.id;
+          const idxInCrops = state.crops.findIndex((c) => c.id === crop.id);
+          if (idxInCrops >= 0) state.focusedIndex = idxInCrops;
+          syncActiveInspection();
+          update3DSlicePlates();
+          layoutCoverFlow();
+          drawBaseCanvas();
+        });
+        plate.addEventListener('mouseleave', () => {
+          if (state.hoveredId === crop.id) {
+            state.hoveredId = null;
+            update3DSlicePlates();
+            drawBaseCanvas();
+          }
+        });
+        plate.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.cam.dragging) return;
+          const idxInCrops = state.crops.findIndex((c) => c.id === crop.id);
+          if (idxInCrops >= 0) state.focusedIndex = idxInCrops;
+          toggleSelectCrop(crop.id);
+        });
+
+        els.sliceStage.appendChild(plate);
+      });
+
+      // Render 3D floating person/animal protection guard boxes
+      if (state.showEntityBoxes && state.protectSubjects && state.analysis && state.analysis.entities) {
+        for (const ent of state.analysis.entities) {
+          const g = document.createElement('div');
+          g.className = 'entity-guard-box';
+          g.style.left = (ent.nx * 100).toFixed(3) + '%';
+          g.style.top = (ent.ny * 100).toFixed(3) + '%';
+          g.style.width = (ent.nw * 100).toFixed(3) + '%';
+          g.style.height = (ent.nh * 100).toFixed(3) + '%';
+          g.innerHTML = `<span class="entity-guard-tag">🛡 ${ent.label}</span>`;
+          els.sliceStage.appendChild(g);
+        }
+      }
+    }
+
+    function update3DSlicePlates() {
+      const activeCrop = getActiveCrop();
+      const activeId = activeCrop ? activeCrop.id : null;
+      const primary = getThemeColor('--primary', '#2563eb');
+      els.sliceStage.querySelectorAll('.slice-plate').forEach((plate, idx) => {
+        const id = Number(plate.dataset.id);
+        const crop = state.crops.find((c) => c.id === id);
+        if (!crop) return;
+        const isActive = id === activeId;
+        const isSel = state.selectedIds.has(id);
+        const elevated = isActive || (state.exploded3D && isSel);
+        const color = getThemeColor(crop.colorVar, '#f59e0b');
+        const frameColor = isSel ? primary : color;
+
+        let zDepth = 8 + idx * 2;
+        if (state.exploded3D) zDepth = isActive ? 105 : (isSel ? 38 + (id % 5) * 14 : 14 + idx * 3);
+        else if (isActive) zDepth = 54;
+        else if (isSel) zDepth = 18;
+
+        plate.dataset.active = String(isActive);
+        plate.dataset.selected = String(isSel);
+        plate.dataset.elevated = String(elevated);
+        plate.style.transform = `translateZ(${zDepth}px)`;
+        plate.style.zIndex = String(isActive ? 60 : (isSel ? 30 + idx : 8 + idx));
+        plate.style.opacity = (!isActive && activeId && !state.exploded3D) ? '0.42' : '1';
+        plate.style.display = (!state.showAllBoxes && !isActive && !isSel) ? 'none' : 'block';
+
+        const border = plate.querySelector('.slice-border');
+        if (border) border.style.borderColor = frameColor;
+        const badge = plate.querySelector('.slice-badge');
+        if (badge) {
+          badge.style.background = isActive ? color : 'rgba(10,14,22,0.85)';
+          badge.textContent = `${crop.code} ${crop.arch.ratioLabel}${isSel ? ' ✓' : ''}`;
+        }
+      });
+    }
+
+    function applyRigTransform(rx, ry) {
+      state.cam.rx = rx; state.cam.ry = ry;
+      const sc = state.exploded3D ? 0.86 : 1;
+      els.rig3D.style.transform = `scale(${sc}) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+      els.hudAngles.textContent = `PITCH ${rx.toFixed(1)}° · YAW ${ry.toFixed(1)}°`;
+    }
+
+    // =========================================================================
+    // 9. 3D COVERFLOW FILMSTRIP DOCK
+    // =========================================================================
+    function renderCoverFlow() {
+      els.cfCountBadge.textContent = `${state.crops.length} 张`;
+      els.coverflowTrack.innerHTML = '';
+
+      state.crops.forEach((crop, idx) => {
+        const isSel = state.selectedIds.has(crop.id);
+        const color = getThemeColor(crop.colorVar, '#f59e0b');
+        const item = document.createElement('div');
+        item.className = 'cf-item glass-panel p-2 flex flex-col gap-1.5';
+        item.dataset.idx = String(idx);
+        item.dataset.id = String(crop.id);
+
+        item.innerHTML = `
+          <div class="relative aspect-[4/3] rounded-lg overflow-hidden flex items-center justify-center bg-black/25">
+            <img src="${crop.thumbUrl}" alt="${crop.arch.name}" class="max-w-full max-h-full object-contain" />
+            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-xs font-mono font-bold text-white" style="background:${color};">${crop.code}</span>
+            <button type="button" data-action="check" aria-label="勾选切图"
+              class="cf-check absolute top-1.5 right-1.5 w-5 h-5 rounded-md border flex items-center justify-center text-xs cursor-pointer"
+              style="${isSel ? 'background:var(--primary);color:var(--primary-foreground);border-color:var(--primary);' : 'background:rgba(0,0,0,0.52);color:transparent;border-color:rgba(255,255,255,0.65);'}">✓</button>
+            <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded text-xs font-mono text-white" style="background:rgba(0,0,0,0.72);">${crop.arch.ratioLabel}</span>
+          </div>
+          <div class="flex items-center justify-between gap-1 text-xs px-0.5">
+            <span class="font-medium truncate">${crop.arch.name}</span>
+            <span class="font-mono text-[var(--muted-foreground)] shrink-0">${crop.score}分</span>
+          </div>
+        `;
+
+        item.addEventListener('click', (e) => {
+          if (e.target.closest('[data-action="check"]')) {
+            e.stopPropagation();
+            state.focusedIndex = idx;
+            toggleSelectCrop(crop.id);
+            return;
+          }
+          // Clicking any CoverFlow card centers it AND opens the enlarged 3D lightbox (supports ← / → switching)
+          state.focusedIndex = idx;
+          state.hoveredId = null;
+          syncActiveInspection();
+          layoutCoverFlow();
+          update3DSlicePlates();
+          drawBaseCanvas();
+          openCropLightbox(idx);
+        });
+
+        els.coverflowTrack.appendChild(item);
+      });
+
+      layoutCoverFlow();
+    }
+
+    function layoutCoverFlow() {
+      const items = els.coverflowTrack.querySelectorAll('.cf-item');
+      const activeIdx = state.focusedIndex;
+      items.forEach((el, idx) => {
+        const offset = idx - activeIdx;
+        const abs = Math.abs(offset);
+        const isCenter = offset === 0;
+        const crop = state.crops[idx];
+        const isSel = crop && state.selectedIds.has(crop.id);
+
+        const translateX = offset === 0 ? 0 : (Math.sign(offset) * (138 + (abs - 1) * 92));
+        const translateZ = isCenter ? 56 : Math.max(-160, -34 - abs * 28);
+        const rotateY = isCenter ? 0 : (offset > 0 ? -34 : 34);
+        const scale = isCenter ? 1.06 : Math.max(0.76, 0.92 - abs * 0.05);
+        const opacity = abs > 4 ? 0 : Math.max(0.28, 1 - abs * 0.18);
+
+        el.dataset.center = String(isCenter);
+        el.style.transform = `translate3d(${translateX}px, 0, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`;
+        el.style.zIndex = String(30 - abs);
+        el.style.opacity = String(opacity);
+        el.style.pointerEvents = abs > 4 ? 'none' : 'auto';
+
+        const chk = el.querySelector('.cf-check');
+        if (chk) {
+          if (isSel) {
+            chk.style.background = 'var(--primary)';
+            chk.style.color = 'var(--primary-foreground)';
+            chk.style.borderColor = 'var(--primary)';
+          } else {
+            chk.style.background = 'rgba(0,0,0,0.52)';
+            chk.style.color = 'transparent';
+            chk.style.borderColor = 'rgba(255,255,255,0.65)';
+          }
+        }
+      });
+    }
+
+    function syncActiveInspection() {
+      const crop = getActiveCrop();
+      if (!crop) return;
+      const isSel = state.selectedIds.has(crop.id);
+      els.inspCode.textContent = crop.code;
+      els.inspCode.style.background = getThemeColor(crop.colorVar, 'var(--primary)');
+      els.inspName.textContent = crop.arch.name;
+      els.inspExhibition.textContent = crop.arch.exhibition;
+      if (!state.protectSubjects) {
+        els.inspGuardBadge.textContent = '防半切已关闭';
+        els.inspGuardBadge.style.background = 'color-mix(in srgb, var(--muted-foreground) 14%, transparent)';
+        els.inspGuardBadge.style.color = 'var(--muted-foreground)';
+      } else if (crop.integrity && crop.integrity.headCutCount > 0) {
+        els.inspGuardBadge.textContent = '⚠ 画幅极窄贴近头部';
+        els.inspGuardBadge.style.background = 'color-mix(in srgb, var(--warning) 18%, transparent)';
+        els.inspGuardBadge.style.color = 'var(--warning)';
+      } else if (crop.integrity && crop.integrity.halfCutCount > 0) {
+        els.inspGuardBadge.textContent = '⚠ 极窄画幅边界贴近主体';
+        els.inspGuardBadge.style.background = 'color-mix(in srgb, var(--warning) 18%, transparent)';
+        els.inspGuardBadge.style.color = 'var(--warning)';
+      } else if (crop.integrity && crop.integrity.intactCount > 0) {
+        els.inspGuardBadge.textContent = `✓ 头部与主体完整 (${crop.integrity.intactCount})`;
+        els.inspGuardBadge.style.background = 'color-mix(in srgb, var(--success) 16%, transparent)';
+        els.inspGuardBadge.style.color = 'var(--success)';
+      } else if (crop.integrity && crop.integrity.headPreservedCount > 0) {
+        els.inspGuardBadge.textContent = `✓ 头部完整保留 (${crop.integrity.headPreservedCount})`;
+        els.inspGuardBadge.style.background = 'color-mix(in srgb, var(--success) 16%, transparent)';
+        els.inspGuardBadge.style.color = 'var(--success)';
+      } else {
+        els.inspGuardBadge.textContent = '✓ 无人物/动物半切';
+        els.inspGuardBadge.style.background = 'color-mix(in srgb, var(--success) 16%, transparent)';
+        els.inspGuardBadge.style.color = 'var(--success)';
+      }
+      els.inspScore.textContent = `${crop.score} 分`;
+      els.inspDesc.textContent = crop.arch.desc;
+      els.inspDims.textContent = `${crop.arch.ratioLabel} · ${crop.pxW}×${crop.pxH} · 留白 ${crop.metrics.spacePercent}%`;
+      els.btnToggleActiveSelect.textContent = isSel ? '✓ 已勾选（点击取消）' : '+ 勾选此切图';
+      els.btnToggleActiveSelect.dataset.active = String(isSel);
+
+      const cnt = state.selectedIds.size;
+      els.selectedCount.textContent = String(cnt);
+      els.btnGenerateBatch.disabled = cnt === 0;
+    }
+
+    function toggleSelectCrop(id) {
+      if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+      else state.selectedIds.add(id);
+      syncActiveInspection();
+      update3DSlicePlates();
+      layoutCoverFlow();
+      drawBaseCanvas();
+    }
+
+    // =========================================================================
+    // 10. GENERATION & 3D EXHIBITION WALL GALLERY
+    // =========================================================================
+    function generateCrops(cropsToGen, openModalAfter = false) {
+      if (!state.sourceImage || !cropsToGen.length) return;
+      fireShutter();
+      const format = els.optFormat.value;
+      const ext = format === 'image/png' ? 'png' : 'jpg';
+      const border = els.optGalleryBorder.checked;
+
+      const newly = cropsToGen.map((crop) => {
+        const res = renderCropToDataUrl(state.sourceImage, crop.pxX, crop.pxY, crop.pxW, crop.pxH, {
+          maxDim: 0, format, quality: 0.95, border
+        });
+        const modeSlug = state.mode === 'documentary' ? 'doc' : 'social';
+        const filename = `lens3d_${modeSlug}_${String(crop.id).padStart(2, '0')}_${crop.arch.ratioLabel.replace(':', 'x')}.${ext}`;
+        return { crop, dataUrl: res.dataUrl, width: res.width, height: res.height, filename };
+      });
+
+      for (const item of newly) {
+        const idx = state.generated.findIndex((g) => g.crop.id === item.crop.id && g.filename === item.filename);
+        if (idx >= 0) state.generated[idx] = item;
+        else state.generated.unshift(item);
+      }
+
+      els.navGenCount.textContent = String(state.generated.length);
+      els.navGenCount.classList.toggle('hidden', state.generated.length === 0);
+
+      if (openModalAfter && newly.length === 1) {
+        renderGalleryWall();
+        const genIdx = state.generated.indexOf(newly[0]);
+        openPreviewModal(newly[0], genIdx >= 0 ? genIdx : 0);
+      } else {
+        setStep(3);
+      }
+    }
+
+    function renderGalleryWall() {
+      els.galleryCount.textContent = String(state.generated.length);
+      els.galleryEmpty.classList.toggle('hidden', state.generated.length > 0);
+      els.galleryGrid.innerHTML = '';
+
+      state.generated.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'sculpt-card glass-panel gallery-print-frame rounded-2xl overflow-hidden flex flex-col';
+        card.innerHTML = `
+          <div class="p-4 recessed-bay flex items-center justify-center aspect-[4/3] cursor-pointer" style="transform: translateZ(16px);">
+            <img src="${item.dataUrl}" alt="${item.crop.arch.name}" class="max-w-full max-h-full object-contain rounded shadow-xl" />
+          </div>
+          <div class="p-3.5 space-y-2 text-xs" style="transform: translateZ(10px);">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold truncate">${item.crop.code} ${item.crop.arch.name}</span>
+              <span class="font-mono text-[var(--muted-foreground)] shrink-0">${item.width}×${item.height}</span>
+            </div>
+            <p class="text-[var(--muted-foreground)] line-clamp-2">${item.crop.arch.desc}</p>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="font-mono text-[var(--muted-foreground)]">${item.crop.arch.ratioLabel} · ${item.crop.score}分</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-action="zoom" class="btn-tactile px-2.5 py-1 rounded-lg text-xs cursor-pointer">3D 检视</button>
+                <a href="${item.dataUrl}" download="${item.filename}" class="btn-3d px-3 py-1 rounded-lg text-xs font-semibold no-underline">下载</a>
+              </div>
+            </div>
+          </div>
+        `;
+        attachSculptTilt(card, 7);
+        card.querySelector('img').addEventListener('click', () => openPreviewModal(item, idx));
+        card.querySelector('[data-action="zoom"]').addEventListener('click', () => openPreviewModal(item, idx));
+        els.galleryGrid.appendChild(card);
+      });
+    }
+
+    function openCropLightbox(cropIdx) {
+      if (!state.sourceImage || !state.crops.length) return;
+      const idx = ((cropIdx % state.crops.length) + state.crops.length) % state.crops.length;
+      const crop = state.crops[idx];
+      state.modalCtx = { type: 'crop', index: idx };
+      state.focusedIndex = idx;
+      state.hoveredId = null;
+      syncActiveInspection();
+      layoutCoverFlow();
+      update3DSlicePlates();
+      drawBaseCanvas();
+
+      const format = els.optFormat.value;
+      const ext = format === 'image/png' ? 'png' : 'jpg';
+      const border = els.optGalleryBorder.checked;
+      const res = renderCropToDataUrl(state.sourceImage, crop.pxX, crop.pxY, crop.pxW, crop.pxH, {
+        maxDim: 0, format, quality: 0.95, border
+      });
+      const modeSlug = state.mode === 'documentary' ? 'doc' : 'social';
+      const filename = `lens3d_${modeSlug}_${String(crop.id).padStart(2, '0')}_${crop.arch.ratioLabel.replace(':', 'x')}.${ext}`;
+      const isSel = state.selectedIds.has(crop.id);
+
+      els.modalBadge.textContent = crop.code;
+      els.modalBadge.style.background = getThemeColor(crop.colorVar, 'var(--primary)');
+      els.modalTitle.textContent = `${crop.arch.name} · ${crop.arch.exhibition}`;
+      els.modalCounter.textContent = `${idx + 1} / ${state.crops.length}`;
+      els.modalImg.src = res.dataUrl;
+      els.modalMeta.textContent = `${crop.arch.desc}（按键盘 ← / → 或点击两侧箭头可切换放大检视）`;
+      els.modalDims.textContent = `分辨率 ${res.width} × ${res.height} px · 画幅 ${crop.arch.ratioLabel} · 评分 ${crop.score}`;
+      els.modalDownload.href = res.dataUrl;
+      els.modalDownload.download = filename;
+
+      els.modalToggleSelect.classList.remove('hidden');
+      els.modalToggleSelect.textContent = isSel ? '✓ 已勾选（点击取消）' : '+ 勾选此切图';
+      els.modalToggleSelect.dataset.active = String(isSel);
+      els.modalPrev.classList.toggle('hidden', state.crops.length <= 1);
+      els.modalNext.classList.toggle('hidden', state.crops.length <= 1);
+      els.modal3DSlab.style.transform = 'rotateX(0deg) rotateY(0deg)';
+      els.modal.classList.remove('hidden');
+    }
+
+    function openPreviewModal(item, genIdx = 0) {
+      state.modalCtx = { type: 'generated', index: genIdx };
+      els.modalBadge.textContent = item.crop.code;
+      els.modalBadge.style.background = getThemeColor(item.crop.colorVar, 'var(--primary)');
+      els.modalTitle.textContent = `${item.crop.arch.name} · ${item.crop.arch.exhibition}`;
+      els.modalCounter.textContent = `${genIdx + 1} / ${Math.max(1, state.generated.length)}`;
+      els.modalImg.src = item.dataUrl;
+      els.modalMeta.textContent = `${item.crop.arch.desc}（移动鼠标可 3D 旋转检视展墙质感，← / → 切换成片）`;
+      els.modalDims.textContent = `分辨率 ${item.width} × ${item.height} px · 画幅 ${item.crop.arch.ratioLabel} · 评分 ${item.crop.score}`;
+      els.modalDownload.href = item.dataUrl;
+      els.modalDownload.download = item.filename;
+      els.modalToggleSelect.classList.add('hidden');
+      els.modalPrev.classList.toggle('hidden', state.generated.length <= 1);
+      els.modalNext.classList.toggle('hidden', state.generated.length <= 1);
+      els.modal3DSlab.style.transform = 'rotateX(0deg) rotateY(0deg)';
+      els.modal.classList.remove('hidden');
+    }
+
+    function stepModal(delta) {
+      if (!state.modalCtx || els.modal.classList.contains('hidden')) return;
+      if (state.modalCtx.type === 'crop' && state.crops.length > 1) {
+        openCropLightbox(state.modalCtx.index + delta);
+      } else if (state.modalCtx.type === 'generated' && state.generated.length > 1) {
+        const nextIdx = ((state.modalCtx.index + delta) % state.generated.length + state.generated.length) % state.generated.length;
+        openPreviewModal(state.generated[nextIdx], nextIdx);
+      }
+    }
+
+    // =========================================================================
+    // 11. PIPELINE EXECUTION
+    // =========================================================================
+    function setSourceImage(imgEl, label, autoGoStage2 = false) {
+      state.sourceImage = imgEl;
+      state.sourceWidth = imgEl.naturalWidth || imgEl.width;
+      state.sourceHeight = imgEl.naturalHeight || imgEl.height;
+      state.sourceLabel = label;
+      state.crops = [];
+      els.stage1LoadedName.textContent = `当前：${label} (${state.sourceWidth}×${state.sourceHeight})`;
+      els.stage2ImgMeta.textContent = `${label} · ${state.sourceWidth}×${state.sourceHeight}`;
+      if (autoGoStage2 || state.step === 2) {
+        setStep(2);
+        runSlicing();
+      }
+    }
+
+    function runSlicing() {
+      if (!state.sourceImage) return;
+      triggerLaser();
+      requestAnimationFrame(() => {
+        state.crops = generateSmartCrops(state.sourceImage, state.mode, state.cropCount);
+        state.selectedIds = new Set(state.crops.slice(0, 3).map((c) => c.id));
+        state.focusedIndex = 0;
+        state.hoveredId = null;
+        drawBaseCanvas();
+        render3DSlicePlates();
+        renderCoverFlow();
+        syncActiveInspection();
+      });
+    }
+
+    // =========================================================================
+    // 12. 3D CHAMBER POINTER & DRAG-TO-ORBIT + EVENTS
+    // =========================================================================
+    els.chamberDropZone.addEventListener('mousemove', (e) => {
+      const r = els.chamberDropZone.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      els.slabSheen.style.setProperty('--sx', (px * 100).toFixed(1) + '%');
+      els.slabSheen.style.setProperty('--sy', (py * 100).toFixed(1) + '%');
+
+      if (state.cam.dragging) {
+        const dx = e.clientX - state.cam.startX;
+        const dy = e.clientY - state.cam.startY;
+        applyRigTransform(
+          Math.max(-34, Math.min(34, state.cam.baseRx - dy * 0.22)),
+          Math.max(-44, Math.min(44, state.cam.baseRy + dx * 0.22))
+        );
+        return;
+      }
+      if (state.enable3DTilt && !state.exploded3D) {
+        applyRigTransform((0.5 - py) * 12, (px - 0.5) * 16);
+      }
+    });
+
+    els.chamberDropZone.addEventListener('mouseleave', () => {
+      state.cam.dragging = false;
+      els.rig3D.classList.remove('dragging');
+      if (state.enable3DTilt && !state.exploded3D) applyRigTransform(0, 0);
+    });
+
+    els.chamberDropZone.addEventListener('mousedown', (e) => {
+      if (!state.exploded3D || e.target.closest('button')) return;
+      state.cam.dragging = true;
+      state.cam.startX = e.clientX; state.cam.startY = e.clientY;
+      state.cam.baseRx = state.cam.rx; state.cam.baseRy = state.cam.ry;
+      els.rig3D.classList.add('dragging');
+    });
+    window.addEventListener('mouseup', () => {
+      if (state.cam.dragging) {
+        state.cam.dragging = false;
+        els.rig3D.classList.remove('dragging');
+      }
+    });
+
+    // Modal 3D Print Tilt
+    els.modal3DStage.addEventListener('mousemove', (e) => {
+      const r = els.modal3DStage.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      els.modal3DSlab.style.transform = `rotateX(${((0.5 - py) * 16).toFixed(2)}deg) rotateY(${((px - 0.5) * 20).toFixed(2)}deg)`;
+      els.modalSheen.style.setProperty('--sx', (px * 100).toFixed(1) + '%');
+      els.modalSheen.style.setProperty('--sy', (py * 100).toFixed(1) + '%');
+    });
+    els.modal3DStage.addEventListener('mouseleave', () => {
+      els.modal3DSlab.style.transform = 'rotateX(0deg) rotateY(0deg)';
+    });
+
+    // CoverFlow wheel & arrow navigation
+    els.coverflowViewport.addEventListener('wheel', (e) => {
+      if (!state.crops.length) return;
+      e.preventDefault();
+      const dir = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0 ? 1 : -1;
+      moveCoverFlow(dir);
+    }, { passive: false });
+
+    function moveCoverFlow(delta) {
+      if (!state.crops.length) return;
+      state.focusedIndex = Math.max(0, Math.min(state.crops.length - 1, state.focusedIndex + delta));
+      state.hoveredId = null;
+      syncActiveInspection();
+      layoutCoverFlow();
+      update3DSlicePlates();
+      drawBaseCanvas();
+    }
+
+    els.cfPrev.addEventListener('click', () => moveCoverFlow(-1));
+    els.cfNext.addEventListener('click', () => moveCoverFlow(1));
+
+    // Nav & Mode Events
+    [els.nav1, els.nav2, els.nav3].forEach((b) => b.addEventListener('click', () => setStep(Number(b.dataset.step))));
+    els.pedDoc.addEventListener('click', () => selectMode('documentary', false));
+    els.pedSoc.addEventListener('click', () => selectMode('social', false));
+    els.quickModeDoc.addEventListener('click', () => selectMode('documentary', true));
+    els.quickModeSoc.addEventListener('click', () => selectMode('social', true));
+
+    els.optProtectSubjects.addEventListener('change', (e) => {
+      state.protectSubjects = e.target.checked;
+      els.toggleProtectSubjects.dataset.active = String(state.protectSubjects);
+      if (state.step === 2 && state.sourceImage) runSlicing();
+    });
+
+    els.cropCountSelect.addEventListener('change', (e) => {
+      state.cropCount = Number(e.target.value);
+      if (state.step === 2 && state.sourceImage) runSlicing();
+    });
+
+    els.btnLaunch3D.addEventListener('click', () => {
+      fireShutter();
+      setStep(2);
+      runSlicing();
+    });
+
+    // Stage 2 Controls
+    els.toggleProtectSubjects.addEventListener('click', () => {
+      state.protectSubjects = !state.protectSubjects;
+      els.optProtectSubjects.checked = state.protectSubjects;
+      els.toggleProtectSubjects.dataset.active = String(state.protectSubjects);
+      if (state.sourceImage) runSlicing();
+    });
+    els.toggleEntityBoxes.addEventListener('click', () => {
+      state.showEntityBoxes = !state.showEntityBoxes;
+      els.toggleEntityBoxes.dataset.active = String(state.showEntityBoxes);
+      render3DSlicePlates();
+    });
+    els.toggle3DTilt.addEventListener('click', () => {
+      state.enable3DTilt = !state.enable3DTilt;
+      els.toggle3DTilt.dataset.active = String(state.enable3DTilt);
+      if (!state.enable3DTilt && !state.exploded3D) applyRigTransform(0, 0);
+    });
+    els.toggleExploded.addEventListener('click', () => {
+      state.exploded3D = !state.exploded3D;
+      els.toggleExploded.dataset.active = String(state.exploded3D);
+      els.btnResetCam.classList.toggle('hidden', !state.exploded3D);
+      els.hudModeTip.textContent = state.exploded3D ? '按住画布拖拽可自由旋转 3D 视角观察各层切图' : '悬停切框触发 Z 轴立体浮起 · 点击勾选';
+      applyRigTransform(state.exploded3D ? 16 : 0, state.exploded3D ? -20 : 0);
+      drawBaseCanvas();
+      update3DSlicePlates();
+    });
+    els.btnResetCam.addEventListener('click', () => applyRigTransform(16, -20));
+    els.toggleAllBoxes.addEventListener('click', () => {
+      state.showAllBoxes = !state.showAllBoxes;
+      els.toggleAllBoxes.dataset.active = String(state.showAllBoxes);
+      update3DSlicePlates();
+    });
+    els.toggleGuides.addEventListener('click', () => {
+      state.showGuides = !state.showGuides;
+      els.toggleGuides.dataset.active = String(state.showGuides);
+      render3DSlicePlates();
+    });
+    els.toggleHeatmap.addEventListener('click', () => {
+      state.showHeatmap = !state.showHeatmap;
+      els.toggleHeatmap.dataset.active = String(state.showHeatmap);
+      drawBaseCanvas();
+    });
+    els.btnRescan.addEventListener('click', runSlicing);
+
+    els.btnToggleActiveSelect.addEventListener('click', () => {
+      const c = getActiveCrop();
+      if (c) toggleSelectCrop(c.id);
+    });
+    els.btnGenActiveNow.addEventListener('click', () => {
+      const c = getActiveCrop();
+      if (c) generateCrops([c], true);
+    });
+    els.btnSelectAll.addEventListener('click', () => {
+      state.selectedIds = new Set(state.crops.map((c) => c.id));
+      syncActiveInspection(); update3DSlicePlates(); layoutCoverFlow(); drawBaseCanvas();
+    });
+    els.btnClearSelect.addEventListener('click', () => {
+      state.selectedIds.clear();
+      syncActiveInspection(); update3DSlicePlates(); layoutCoverFlow(); drawBaseCanvas();
+    });
+    els.btnGenerateBatch.addEventListener('click', () => {
+      generateCrops(state.crops.filter((c) => state.selectedIds.has(c.id)), false);
+    });
+
+    // Gallery & Modal Controls
+    els.btnBackToStage.addEventListener('click', () => setStep(2));
+    els.btnEmptyGotoStage2.addEventListener('click', () => setStep(2));
+    els.btnDownloadAll.addEventListener('click', () => {
+      state.generated.forEach((item, idx) => {
+        setTimeout(() => {
+          const a = document.createElement('a');
+          a.href = item.dataUrl; a.download = item.filename;
+          document.body.appendChild(a); a.click(); a.remove();
+        }, idx * 180);
+      });
+    });
+    els.btnClearGallery.addEventListener('click', () => {
+      state.generated = [];
+      els.navGenCount.classList.add('hidden');
+      renderGalleryWall();
+    });
+    els.modalPrev.addEventListener('click', (e) => { e.stopPropagation(); stepModal(-1); });
+    els.modalNext.addEventListener('click', (e) => { e.stopPropagation(); stepModal(1); });
+    els.modalToggleSelect.addEventListener('click', () => {
+      if (!state.modalCtx || state.modalCtx.type !== 'crop') return;
+      const crop = state.crops[state.modalCtx.index];
+      if (!crop) return;
+      toggleSelectCrop(crop.id);
+      const isSel = state.selectedIds.has(crop.id);
+      els.modalToggleSelect.textContent = isSel ? '✓ 已勾选（点击取消）' : '+ 勾选此切图';
+      els.modalToggleSelect.dataset.active = String(isSel);
+    });
+    els.modalClose.addEventListener('click', () => els.modal.classList.add('hidden'));
+    els.modal.addEventListener('click', (e) => { if (e.target === els.modal) els.modal.classList.add('hidden'); });
+
+    window.addEventListener('keydown', (e) => {
+      const modalOpen = !els.modal.classList.contains('hidden');
+      if (e.key === 'Escape' && modalOpen) {
+        els.modal.classList.add('hidden');
+        return;
+      }
+      if (modalOpen) {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); stepModal(-1); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); stepModal(1); }
+        return;
+      }
+      if (state.step === 2) {
+        if (e.key === 'ArrowLeft') moveCoverFlow(-1);
+        if (e.key === 'ArrowRight') moveCoverFlow(1);
+      }
+    });
+
+    // File Upload / Drag / Paste / Sample Slides
+    function readImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          document.querySelectorAll('.sample-slide').forEach((s) => s.dataset.active = 'false');
+          setSourceImage(img, file.name, true);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    els.btnUploadGlobal.addEventListener('click', () => els.fileInput.click());
+    els.stage1DropPortal.addEventListener('click', () => els.fileInput.click());
+    els.fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) readImageFile(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    [els.stage1DropPortal, els.chamberDropZone].forEach((zone) => {
+      zone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (zone === els.chamberDropZone) els.stage2DragOverlay.classList.remove('hidden');
+      });
+      zone.addEventListener('dragleave', () => {
+        if (zone === els.chamberDropZone) els.stage2DragOverlay.classList.add('hidden');
+      });
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        els.stage2DragOverlay.classList.add('hidden');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) readImageFile(e.dataTransfer.files[0]);
+      });
+    });
+
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) { readImageFile(item.getAsFile()); break; }
+      }
+    });
+
+    document.querySelectorAll('.sample-slide').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sample-slide').forEach((s) => s.dataset.active = 'false');
+        btn.dataset.active = 'true';
+        const key = btn.dataset.sample;
+        const labels = { street: '黄昏街角样片', arch: '光影美术馆样片', mountain: '暮色山谷样片' };
+        setSourceImage(createSampleScene(key), labels[key], false);
+      });
+    });
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (state.step === 2) { drawBaseCanvas(); render3DSlicePlates(); layoutCoverFlow(); }
+      }, 80);
+    });
+    window.addEventListener('themechange', () => {
+      if (state.step === 2) { drawBaseCanvas(); render3DSlicePlates(); renderCoverFlow(); }
+    });
+
+    // =========================================================================
+    // 13. INITIALIZE SAMPLE THUMBNAILS & DEFAULT SCENE
+    // =========================================================================
+    ['street', 'arch', 'mountain'].forEach((key) => {
+      const sc = createSampleScene(key);
+      const t = renderCropToDataUrl(sc, 0, 0, sc.width, sc.height, { maxDim: 400, format: 'image/jpeg', quality: 0.82 });
+      const imgEl = $('thumb-sample-' + key);
+      if (imgEl) imgEl.src = t.dataUrl;
+    });
+    syncModeUI();
+    setSourceImage(createSampleScene('street'), '黄昏街角样片', false);
+  })();
+  </script>
+</body>
+</html>
